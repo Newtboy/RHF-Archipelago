@@ -27,7 +27,7 @@ class RhythmHeavenFeverWeb(WebWorld):
 
 class RhythmHeavenFeverWorld(World):
     """
-
+    AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
     """
     game = "Rhythm Heaven Fever"
     rhythm_heaven_fever_world_version = "v1.0.0"

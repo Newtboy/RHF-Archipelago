@@ -36,10 +36,12 @@ class RanksanityMaxCap(Choice): # {
     option_ok = 1
     default = 2
 
-class Levelsanity(Toggle): # {
+class LevelUnlockType(Choice): # {
     """Randomize *every* level"""
-    display_name="Levelsanity"
-    default = Toggle.option_false
+    display_name="Level Unlock Type"
+    option_album = 0
+    option_individual = 1
+    default = 0
 
 class IncludeEndless(Toggle):
     """
@@ -67,7 +69,7 @@ rhythm_heaven_fever_option_groups = [
         IncludeEndless
     ]),
     OptionGroup("Sanities", [
-        Ranksanity, RanksanityMaxCap, RanksanityUseRemixes, Levelsanity
+        Ranksanity, RanksanityMaxCap, RanksanityUseRemixes, LevelUnlockType
     ])
 ]
 
@@ -78,6 +80,6 @@ class RhythmHeavenFeverOptions(PerGameCommonOptions):
     ranksanity: Ranksanity
     ranksanity_max_cap: RanksanityMaxCap
     ranksanity_use_remixes: RanksanityUseRemixes
-    levelsanity: Levelsanity
+    levelsanity: LevelUnlockType
     remix_count: RemixCount
     include_endless: IncludeEndless

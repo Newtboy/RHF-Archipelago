@@ -1,4 +1,6 @@
 import asyncio
+import sys
+
 import CommonClient
 import dolphin_memory_engine as dme
 
@@ -73,19 +75,22 @@ class RHFClient(CommonClient.CommonContext):
 		self.initialize_level_access()
 
 		while True:
-			try:
-				if not dme.is_hooked():
-					raise ConnectionResetError(
-						"Dolphin disconnected."
-					)
-
+			try: # {
+				if not dme.is_hooked(): # {
+					raise ConnectionResetError("Dolphin disconnected.")
+				# }
 				await self.check_levels()
-				await asyncio.sleep(0.5)
-
-			except Exception:
+				await self.check_other()
+				await asyncio.sleep(0.01)
+			# }
+			except Exception: # {
 				import traceback
 				traceback.print_exc()
-				raise
+				sys.exit()
+	async def check_other(self):
+		gameState = self.memory_editor.getLevelStatesFromGame()
+
+
 
 	async def check_levels(self):
 		gameState = self.memory_editor.getLevelStatesFromGame()
@@ -115,13 +120,12 @@ class RHFClient(CommonClient.CommonContext):
 				if achieved_rank >= required_rank:
 					await self.sendLevelCheck(level)
 
-			else:
+			else: # {
 				if (self.memory_editor.getLastPlayedLevel() == i): # {
 					await self.sendLevelCheck(level)
-				await self.check_ranksanity(
-					level,
-					achieved_rank
-				)
+				# }
+				await self.check_ranksanity(level, achieved_rank)
+			# }
 
 	async def check_ranksanity(self, level: str, achieved_rank):
 
@@ -253,6 +257,6 @@ class RHFClient(CommonClient.CommonContext):
 					self.memory_editor.unlockLevel(level_name)
 
 					return
-
-# Location detection methods go here.
-# Item application methods go here.
+				# }
+		if (item in worlds.rhythm_heaven_fever.JUNK_ITEM_IDS): # {
+			pass

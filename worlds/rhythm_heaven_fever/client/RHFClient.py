@@ -260,3 +260,49 @@ class RHFClient(CommonClient.CommonContext):
 				# }
 		if (item in worlds.rhythm_heaven_fever.JUNK_ITEM_IDS): # {
 			pass
+		# }
+
+
+from CommonClient import *
+
+def run_client(*launcher_args):
+	print("[RHF Client] run_client entered.", flush=True)
+
+	parser = get_base_parser(
+		description="Rhythm Heaven Fever Archipelago Client."
+	)
+
+	args = parser.parse_args(launcher_args)
+
+	async def _run():
+		print("[RHF Client] Creating context.", flush=True)
+
+		ctx = RHFClient(
+			args.connect,
+			args.password
+		)
+
+		print("[RHF Client] Starting server loop.", flush=True)
+
+		ctx.server_task = asyncio.create_task(
+			server_loop(ctx),
+			name="ServerLoop"
+		)
+
+		print(f"[RHF Client] GUI enabled: {gui_enabled}", flush=True)
+
+		if gui_enabled:
+			print("[RHF Client] Calling run_gui()...", flush=True)
+
+			ctx.run_gui()
+
+			print("[RHF Client] run_gui() returned.", flush=True)
+
+		await ctx.exit_event.wait()
+		await ctx.shutdown()
+
+	asyncio.run(_run())
+
+
+def main(*args):
+	run_client(*args)

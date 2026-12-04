@@ -13,23 +13,23 @@ RANKS = [
 ]
 
 
-# Extra games (reserved for later)
-EXTRA_LEVELS_IDS = {
-	level_name: BASE_ID + 1000 + i
-	for i, level_name in enumerate(levels_dict["extra"])
-}
-
-# Endless games (reserved for later)
-ENDLESS_LEVELS_IDS = {
-	level_name: BASE_ID + 2000 + i
-	for i, level_name in enumerate(levels_dict["endless"])
-}
-
-# Rhythm toys (reserved for later)
-TOYS_LEVELS_IDS = {
-	level_name: BASE_ID + 3000 + i
-	for i, level_name in enumerate(levels_dict["toys"])
-}
+# # Extra games (reserved for later)
+# EXTRA_LEVELS_IDS = {
+# 	level_name: BASE_ID + 1000 + i
+# 	for i, level_name in enumerate(levels_dict["extra"])
+# }
+#
+# # Endless games (reserved for later)
+# ENDLESS_LEVELS_IDS = {
+# 	level_name: BASE_ID + 2000 + i
+# 	for i, level_name in enumerate(levels_dict["endless"])
+# }
+#
+# # Rhythm toys (reserved for later)
+# TOYS_LEVELS_IDS = {
+# 	level_name: BASE_ID + 3000 + i
+# 	for i, level_name in enumerate(levels_dict["toys"])
+# }
 
 # Main level completion locations
 BASE_LEVEL_IDS = {
@@ -48,9 +48,9 @@ RANKSANITY_LOCATION_IDS = {
 
 
 ALL_LOCATION_TABLE = {
-	**EXTRA_LEVELS_IDS,
-	**ENDLESS_LEVELS_IDS,
-	**TOYS_LEVELS_IDS,
+	# **EXTRA_LEVELS_IDS,
+	# **ENDLESS_LEVELS_IDS,
+	# **TOYS_LEVELS_IDS,
 	**BASE_LEVEL_IDS,
 	**RANKSANITY_LOCATION_IDS,
 }

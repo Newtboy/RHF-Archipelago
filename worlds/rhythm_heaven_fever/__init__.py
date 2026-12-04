@@ -1,12 +1,15 @@
 from typing import *
+
+import worlds.LauncherComponents
 from BaseClasses import Item, MultiWorld, Tutorial, ItemClassification, Region, Location, LocationProgressType
 from worlds.AutoWorld import WebWorld, World
 from .items import *
-from .locations import *
 from .options import *
-from .regions import*
-from .data import *
+from .regions import *
 from .rules import *
+from kivy.config import Config
+
+Config.set("input", "wm_touch", "disable")
 
 class RhythmHeavenFeverWeb(WebWorld):
     theme = "partyTime"
@@ -35,6 +38,8 @@ class RhythmHeavenFeverWorld(World):
     options: RhythmHeavenFeverOptions
     topology_present = True
     item_name_to_id = {**ALL_ITEM_TABLE}
+    ut_can_gen_without_yaml = True
+
     # location_name_to_id = {name: item.code for name, item in rhythm_heaven_fever_location_table.items()}
     location_name_to_id = {
         **ALL_LOCATION_TABLE
@@ -104,32 +109,30 @@ class RhythmHeavenFeverWorld(World):
     def set_rules(self):
         rules.set_rules(self)
 
-# =================================================================
-# Launcher
-# =================================================================
+# Client launch
 
-from worlds.LauncherComponents import (
-    Component,
-    components,
-    Type,
-    launch,
-)
-
+import subprocess
+import sys
+from pathlib import Path
+from worlds.LauncherComponents import Component, components, Type
 
 def launch_rhf_client(*args):
-    from .client.launcher import run_client
-
-    launch(
-        run_client,
-        name="Rhythm Heaven Fever Client",
-        args=args,
+    subprocess.Popen(
+        [
+            sys.executable,
+            "-c",
+            (
+                "from worlds.rhythm_heaven_fever.client.startup import main; main()"
+            ),
+        ],
+        cwd=Path(__file__).resolve().parents[2],
     )
-
-
 components.append(
     Component(
-        "Rhythm Heaven Fever Client",
+        display_name="Rhythm Heaven Fever Client",
         func=launch_rhf_client,
         component_type=Type.CLIENT,
+        game_name="Rhythm Heaven Fever",
+        description="Archipelago client for Rhythm Heaven Fever.",
     )
 )

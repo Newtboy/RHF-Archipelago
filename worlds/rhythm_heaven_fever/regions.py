@@ -9,9 +9,9 @@ from .locations import (
 	RHFLocation,
 	ALL_LOCATION_TABLE,
 	RANKS,
-	EXTRA_LEVELS_IDS,
-	ENDLESS_LEVELS_IDS,
-	TOYS_LEVELS_IDS,
+	# EXTRA_LEVELS_IDS,
+	# ENDLESS_LEVELS_IDS,
+	# TOYS_LEVELS_IDS,
 )
 
 from .data import levels_dict, levels

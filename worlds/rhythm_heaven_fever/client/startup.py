@@ -1,17 +1,34 @@
 import json
 import subprocess
 import tkinter as tk
+import psutil
+
 from pathlib import Path
 from tkinter import filedialog
+
 from kivy.config import Config
 
 Config.set("input", "wm_touch", "disable")
-import psutil
 
-# pyrefly: ignore [missing-import]
 
-CONFIG_DIR = Path.home() / "AppData" / "Roaming" / "Archipelago" / "RHF"
+# -------------------------------------------------------
+# Configuration
+# -------------------------------------------------------
+
+CONFIG_DIR = (
+    Path.home()
+    / "AppData"
+    / "Roaming"
+    / "Archipelago"
+    / "RHF"
+)
+
 CONFIG_FILE = CONFIG_DIR / "config.json"
+
+
+# -------------------------------------------------------
+# Startup instructions
+# -------------------------------------------------------
 
 STEPS = [
     (
@@ -21,15 +38,20 @@ STEPS = [
     (
         "Step 2 of 3",
         "Load or create slot 2 data.\n\n"
-        "Do not start the game, unless this is a new file,\n where you should continue once you see the 3 guys.",
+        "Do not start the game, unless this is a new file,\n"
+        "where you should continue once you see the 3 guys.",
     ),
     (
         "Step 3 of 3",
-        "Launching Archipelago client. \nConnect to the archipelago room, then enter the save.",
-
+        "Launching Archipelago client.\n"
+        "Connect to the Archipelago room, then enter the save.",
     ),
 ]
 
+
+# -------------------------------------------------------
+# Dolphin configuration
+# -------------------------------------------------------
 
 def get_dolphin_path():
     if CONFIG_FILE.exists():
@@ -38,8 +60,10 @@ def get_dolphin_path():
                 config = json.load(f)
 
             path = Path(config.get("dolphin_path", ""))
+
             if path.is_file():
                 return path
+
         except (OSError, json.JSONDecodeError):
             pass
 
@@ -62,10 +86,15 @@ def get_dolphin_path():
         return None
 
     path = Path(selected)
+
     CONFIG_DIR.mkdir(parents=True, exist_ok=True)
 
     with CONFIG_FILE.open("w", encoding="utf-8") as f:
-        json.dump({"dolphin_path": str(path)}, f, indent=4)
+        json.dump(
+            {"dolphin_path": str(path)},
+            f,
+            indent=4,
+        )
 
     return path
 
@@ -74,16 +103,23 @@ def dolphin_is_running():
     for process in psutil.process_iter(["name"]):
         try:
             name = process.info["name"]
+
             if name and name.lower() == "dolphin.exe":
                 return True
+
         except (psutil.NoSuchProcess, psutil.AccessDenied):
             pass
 
     return False
 
 
+# -------------------------------------------------------
+# Startup window
+# -------------------------------------------------------
+
 def main():
     dolphin_path = get_dolphin_path()
+
     if dolphin_path is None:
         return
 
@@ -96,6 +132,7 @@ def main():
     root.minsize(420, 300)
 
     step_index = 0
+    launch_client = False
 
     heading = tk.Label(
         root,
@@ -121,6 +158,7 @@ def main():
 
     def update_step():
         title, text = STEPS[step_index]
+
         step_label.config(text=title)
         instruction.config(text=text)
 
@@ -128,8 +166,6 @@ def main():
             next_button.config(text="Launch Client")
         else:
             next_button.config(text="Next")
-
-    launch_client = False
 
     def advance():
         nonlocal step_index, launch_client
@@ -151,6 +187,7 @@ def main():
     next_button.pack(pady=(0, 20))
 
     root.protocol("WM_DELETE_WINDOW", root.destroy)
+
     update_step()
     root.mainloop()
 

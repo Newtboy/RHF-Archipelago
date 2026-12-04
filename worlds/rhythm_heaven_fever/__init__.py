@@ -113,8 +113,10 @@ class RhythmHeavenFeverWorld(World):
 
 import subprocess
 import sys
+
 from pathlib import Path
 from worlds.LauncherComponents import Component, components, Type
+
 
 def launch_rhf_client(*args):
     subprocess.Popen(
@@ -122,11 +124,14 @@ def launch_rhf_client(*args):
             sys.executable,
             "-c",
             (
-                "from worlds.rhythm_heaven_fever.client.startup import main; main()"
+                "from worlds.rhythm_heaven_fever.client.startup "
+                "import main; main()"
             ),
         ],
         cwd=Path(__file__).resolve().parents[2],
     )
+
+
 components.append(
     Component(
         display_name="Rhythm Heaven Fever Client",

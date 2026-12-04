@@ -18,3 +18,5 @@ kivymd==2.0.0
 
 # Legacy world dependencies that custom worlds rely on
 Pymem==1.14.0
+
+dolphin-memory-engine

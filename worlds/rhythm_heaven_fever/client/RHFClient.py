@@ -1,6 +1,3 @@
-import asyncio
-import sys
-
 import CommonClient
 import dolphin_memory_engine as dme
 
@@ -262,12 +259,10 @@ class RHFClient(CommonClient.CommonContext):
 			pass
 		# }
 
-
-from CommonClient import *
-
+# Client shit
+import asyncio
+from CommonClient import get_base_parser, server_loop, gui_enabled
 def run_client(*launcher_args):
-	print("[RHF Client] run_client entered.", flush=True)
-
 	parser = get_base_parser(
 		description="Rhythm Heaven Fever Archipelago Client."
 	)
@@ -275,34 +270,41 @@ def run_client(*launcher_args):
 	args = parser.parse_args(launcher_args)
 
 	async def _run():
-		print("[RHF Client] Creating context.", flush=True)
-
 		ctx = RHFClient(
 			args.connect,
 			args.password
 		)
 
-		print("[RHF Client] Starting server loop.", flush=True)
-
+		# Start the server loop in the background.
 		ctx.server_task = asyncio.create_task(
 			server_loop(ctx),
 			name="ServerLoop"
 		)
 
-		print(f"[RHF Client] GUI enabled: {gui_enabled}", flush=True)
-
+		# Start the Archipelago GUI.
 		if gui_enabled:
-			print("[RHF Client] Calling run_gui()...", flush=True)
-
+			print("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA")
 			ctx.run_gui()
+			print(
+				f"UI task: {ctx.ui_task}, "
+				f"done: {ctx.ui_task.done()}",
+				flush=True
+			)
 
-			print("[RHF Client] run_gui() returned.", flush=True)
+		# Start terminal input where available.
+		ctx.run_cli()
 
+		# Keep the event loop alive until the client exits.
 		await ctx.exit_event.wait()
+
 		await ctx.shutdown()
 
 	asyncio.run(_run())
 
 
-def main(*args):
-	run_client(*args)
+def main():
+	run_client()
+
+
+if __name__ == "__main__":
+	main()

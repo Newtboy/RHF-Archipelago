@@ -1,7 +1,6 @@
 from typing import *
 
-import worlds.LauncherComponents
-from BaseClasses import Item, MultiWorld, Tutorial, ItemClassification, Region, Location, LocationProgressType
+from BaseClasses import Tutorial
 from worlds.AutoWorld import WebWorld, World
 from .items import *
 from .options import *

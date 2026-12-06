@@ -1,3 +1,5 @@
+import sys
+
 import CommonClient
 import dolphin_memory_engine as dme
 
@@ -6,6 +8,10 @@ from worlds.rhythm_heaven_fever.client.RHFEnums import LevelCompletion
 from worlds.rhythm_heaven_fever.client.RHFMemory import (
 	RHFMemoryEditor,
 	RHFMemory,
+)
+from worlds.rhythm_heaven_fever.locations import (
+	BASE_LEVEL_IDS,
+	RANKSANITY_LOCATION_IDS
 )
 
 
@@ -16,13 +22,12 @@ class RHFClient(CommonClient.CommonContext):
 	def __init__(self, server_address, password):
 		super().__init__(server_address, password)
 
-		self.memory_editor = None
+		self.memory_editor = RHFMemoryEditor(slotnum=1)
 		self.game_memory = None
 		self.game_watcher_task = None
 
 		self.goal_sent = False
 
-		self.level_state = {}
 		self.sent_locations = set()
 
 	async def server_auth(self, password_requested=False):
@@ -38,7 +43,6 @@ class RHFClient(CommonClient.CommonContext):
 
 		# TODO: Ask for slot number
 
-		self.memory_editor = RHFMemoryEditor(slotnum=1)
 		self.game_memory = RHFMemory(self)
 
 		self.memory_editor.show_all_cols()
@@ -51,6 +55,7 @@ class RHFClient(CommonClient.CommonContext):
 
 		# First five levels are always available.
 		for level in levels[:5]:
+			self.game_memory.evel_state[level]["ap_received"] = True
 			self.memory_editor.unlockLevel(level)
 
 		# Remaining levels depend on received AP items.
@@ -77,17 +82,23 @@ class RHFClient(CommonClient.CommonContext):
 					raise ConnectionResetError("Dolphin disconnected.")
 				# }
 				await self.check_levels()
-				await self.check_other()
+				await self.lock_levels()
+				# await self.check_other()
 				await asyncio.sleep(0.01)
 			# }
 			except Exception: # {
 				import traceback
 				traceback.print_exc()
 				sys.exit()
+
 	async def check_other(self):
 		gameState = self.memory_editor.getLevelStatesFromGame()
+		# TODO: Add checks/locations for rhythm games, endless, etc
 
-
+	async def lock_levels(self):
+		for level in worlds.rhythm_heaven_fever.levels: # {
+			if (self.game_memory.level_state[level]["ap_received"] == False): # {
+				self.memory_editor.lockLevel(level)
 
 	async def check_levels(self):
 		gameState = self.memory_editor.getLevelStatesFromGame()
@@ -141,7 +152,7 @@ class RHFClient(CommonClient.CommonContext):
 				)
 
 	async def sendLevelCheck(self, name: str):
-		location_id = worlds.rhythm_heaven_fever.BASE_LEVEL_IDS[name]
+		location_id = BASE_LEVEL_IDS[name]
 
 		if location_id in self.sent_locations:
 			return
@@ -182,14 +193,12 @@ class RHFClient(CommonClient.CommonContext):
 	async def sendRanksanityCheck(self, name: str, rank: str):
 		location_name = f"{name}: {rank}"
 
-		location_id = worlds.rhythm_heaven_fever.RANKSANITY_LOCATION_IDS[
+		location_id = RANKSANITY_LOCATION_IDS[
 			location_name
 		]
 
 		if location_id in self.sent_locations:
 			return
-
-		print(f"[RHF Check] Sending: {location_name}")
 
 		await self.send_msgs([{
 			"cmd": "LocationChecks",
@@ -241,6 +250,11 @@ class RHFClient(CommonClient.CommonContext):
 					album_number = int(
 						name.removeprefix("Album ")
 					)
+					self.game_memory.level_state[name]["ap_received"] = True
+
+					for album, level in worlds.rhythm_heaven_fever.levels_dict[name].items(): # {
+						self.game_memory.level_state[level]["ap_received"] = True
+
 					self.memory_editor.unlockAlbum(album_number)
 					return
 

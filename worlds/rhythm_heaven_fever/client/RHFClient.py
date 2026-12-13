@@ -19,10 +19,10 @@ class RHFClient(CommonClient.CommonContext):
 	game = "Rhythm Heaven Fever"
 	items_handling = 0b111
 
-	def __init__(self, server_address, password):
+	def __init__(self, server_address, password, slot):
 		super().__init__(server_address, password)
 
-		self.memory_editor = RHFMemoryEditor(slotnum=1)
+		self.memory_editor = RHFMemoryEditor(slotnum=slot)
 		self.game_memory = None
 		self.game_watcher_task = None
 
@@ -276,7 +276,7 @@ class RHFClient(CommonClient.CommonContext):
 # Client shit
 import asyncio
 from CommonClient import get_base_parser, server_loop, gui_enabled
-def run_client(*launcher_args):
+def run_client(*launcher_args, slot):
 	parser = get_base_parser(
 		description="Rhythm Heaven Fever Archipelago Client."
 	)
@@ -286,7 +286,8 @@ def run_client(*launcher_args):
 	async def _run():
 		ctx = RHFClient(
 			args.connect,
-			args.password
+			args.password,
+			slot
 		)
 
 		# Start the server loop in the background.
@@ -297,13 +298,7 @@ def run_client(*launcher_args):
 
 		# Start the Archipelago GUI.
 		if gui_enabled:
-			print("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA")
 			ctx.run_gui()
-			print(
-				f"UI task: {ctx.ui_task}, "
-				f"done: {ctx.ui_task.done()}",
-				flush=True
-			)
 
 		# Start terminal input where available.
 		ctx.run_cli()

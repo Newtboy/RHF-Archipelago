@@ -499,6 +499,7 @@ def call_generate(yaml_path, args, output_path):
             "csv_output": False,
             "log_time": False,
             "spoiler_only": False,
+            "allow_quantity": False,
         }
     )
     for hook in MP_HOOKS:

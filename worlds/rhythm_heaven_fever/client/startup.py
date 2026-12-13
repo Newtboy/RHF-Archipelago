@@ -6,10 +6,6 @@ import psutil
 from pathlib import Path
 from tkinter import filedialog
 
-from kivy.config import Config
-
-Config.set("input", "wm_touch", "disable")
-
 
 # -------------------------------------------------------
 # Configuration
@@ -25,10 +21,6 @@ CONFIG_DIR = (
 
 CONFIG_FILE = CONFIG_DIR / "config.json"
 
-
-# -------------------------------------------------------
-# Startup instructions
-# -------------------------------------------------------
 
 STEPS = [
     (
@@ -48,10 +40,7 @@ STEPS = [
     ),
 ]
 
-
-# -------------------------------------------------------
 # Dolphin configuration
-# -------------------------------------------------------
 
 def get_dolphin_path():
     if CONFIG_FILE.exists():
@@ -112,11 +101,6 @@ def dolphin_is_running():
 
     return False
 
-
-# -------------------------------------------------------
-# Startup window
-# -------------------------------------------------------
-
 def main():
     dolphin_path = get_dolphin_path()
 
@@ -128,11 +112,13 @@ def main():
 
     root = tk.Tk()
     root.title("Rhythm Heaven Fever — Startup")
-    root.geometry("480x300")
-    root.minsize(420, 300)
+    root.geometry("480x350")
+    root.minsize(420, 350)
 
     step_index = 0
     launch_client = False
+
+    slot = None
 
     heading = tk.Label(
         root,
@@ -155,6 +141,29 @@ def main():
         justify="center",
     )
     instruction.pack(pady=10, expand=True)
+    slot_label = tk.Label(
+        root,
+        text="Save Slot (1-4):",
+        font=("Segoe UI", 10),
+    )
+    slot_entry = tk.Entry(
+        root,
+        width=5,
+        justify="center",
+        font=("Segoe UI", 11),
+    )
+
+    def validate_slot(value):
+        return value == "" or (
+            value.isdigit() and 1 <= int(value) <= 4
+        )
+
+    validate_command = root.register(validate_slot)
+
+    slot_entry.config(
+        validate="key",
+        validatecommand=(validate_command, "%P"),
+    )
 
     def update_step():
         title, text = STEPS[step_index]
@@ -162,13 +171,29 @@ def main():
         step_label.config(text=title)
         instruction.config(text=text)
 
+        if step_index == 1:
+            slot_label.pack(pady=(5, 0), before=next_button)
+            slot_entry.pack(pady=(5, 10), before=next_button)
+        else:
+            slot_label.pack_forget()
+            slot_entry.pack_forget()
+
         if step_index == len(STEPS) - 1:
             next_button.config(text="Launch Client")
         else:
             next_button.config(text="Next")
 
     def advance():
-        nonlocal step_index, launch_client
+        nonlocal step_index, launch_client, slot
+
+        if step_index == 1:
+            value = slot_entry.get()
+
+            if not value or not 1 <= int(value) <= 4:
+                slot_entry.focus_set()
+                return
+
+            slot = int(value)
 
         if step_index < len(STEPS) - 1:
             step_index += 1
@@ -191,15 +216,7 @@ def main():
     update_step()
     root.mainloop()
 
-    # -------------------------------------------------------
-    # Launch Archipelago client AFTER Tkinter exits
-    # -------------------------------------------------------
-
     if launch_client:
         from .RHFClient import run_client
 
-        run_client()
-
-
-if __name__ == "__main__":
-    main()
+        run_client(slot=slot)

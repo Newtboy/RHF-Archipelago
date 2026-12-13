@@ -6,9 +6,6 @@ from .items import *
 from .options import *
 from .regions import *
 from .rules import *
-from kivy.config import Config
-
-Config.set("input", "wm_touch", "disable")
 
 class RhythmHeavenFeverWeb(WebWorld):
     theme = "partyTime"

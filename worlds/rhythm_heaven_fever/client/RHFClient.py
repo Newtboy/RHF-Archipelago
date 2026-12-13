@@ -41,8 +41,6 @@ class RHFClient(CommonClient.CommonContext):
 				"Make sure Dolphin is running."
 			)
 
-		# TODO: Ask for slot number
-
 		self.game_memory = RHFMemory(self)
 
 		self.memory_editor.show_all_cols()
@@ -103,8 +101,14 @@ class RHFClient(CommonClient.CommonContext):
 	async def check_levels(self):
 		gameState = self.memory_editor.getLevelStatesFromGame()
 
-		for i, level in enumerate(worlds.rhythm_heaven_fever.levels):
-			if level not in gameState:
+		for i, level in enumerate(worlds.rhythm_heaven_fever.levels): # {
+			if (level not in gameState): # {
+				continue
+			# }
+
+			# no more OoL Checks for you
+			# I'm the original        coder
+			if (self.game_memory.level_state[level]["ap_received"] == False): # {
 				continue
 
 			achieved_rank = gameState[level]
@@ -136,7 +140,6 @@ class RHFClient(CommonClient.CommonContext):
 			# }
 
 	async def check_ranksanity(self, level: str, achieved_rank):
-
 		for rank_name in self.ranks:
 
 			rank_value = {

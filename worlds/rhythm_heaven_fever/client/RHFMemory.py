@@ -82,11 +82,13 @@ class RHFMemoryEditor: # {
 		if current_status in (0x00, 0x02):
 			self.write_u8(address, 0x01)
 
-	def unlockAlbum(self, albumNum):
+	def unlockAlbum(self, albumNum, memoryState: "RHFMemory"):
 		startIndex = 5 * (albumNum - 1)
 
 		for level in self.addresses.levels[startIndex:startIndex + 5]:
+			memoryState.level_state[level]["ap_unlocked"] = True
 			self.unlockLevel(level)
+		return memoryState; # I DESPISE python's pass-by-value system
 
 	def getLastPlayedLevel(self):
 		"""Returns rough absolute level, should be 0 upon completing monkey watch"""

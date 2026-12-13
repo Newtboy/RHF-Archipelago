@@ -55,7 +55,7 @@ class RHFClient(CommonClient.CommonContext):
 
 		# First five levels are always available.
 		for level in levels[:5]:
-			self.game_memory.evel_state[level]["ap_received"] = True
+			self.game_memory.level_state[level]["ap_received"] = True
 			self.memory_editor.unlockLevel(level)
 
 		# Remaining levels depend on received AP items.

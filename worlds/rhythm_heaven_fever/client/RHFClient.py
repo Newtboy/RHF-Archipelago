@@ -22,7 +22,7 @@ class RHFClient(CommonClient.CommonContext):
 	def __init__(self, server_address, password, slot):
 		super().__init__(server_address, password)
 
-		self.memory_editor = RHFMemoryEditor(slotnum=slot)
+		self.memory_editor = RHFMemoryEditor(slotnum=slot-1)
 		self.game_memory = None
 		self.game_watcher_task = None
 

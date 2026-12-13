@@ -98,12 +98,29 @@ class RhythmHeavenFeverWorld(World):
 
         self.multiworld.itempool += item_pool
 
+    # Populates logic-based options for Universal Tracker
+    def generate_early(self):
+        if hasattr(self.multiworld, "re_gen_passthrough") and self.game in self.multiworld.re_gen_passthrough:
+            slot_data = self.multiworld.re_gen_passthrough[self.game]
+            self.options.required_rank.value = slot_data["Required Rank"]
+            self.options.include_endless.value = slot_data["Include Endless"]
+            self.options.remix_count.value = slot_data["Remix Count"]
+            self.options.ranksanity.value = slot_data["Ranksanity"]
+            self.options.ranksanity_max_cap.value = slot_data["Ranksanity Cap"]
+            self.options.ranksanity_use_remixes.value = slot_data["Ranksanity Use Remixes"]
+            self.options.levelsanity.value = slot_data["Levelsanity"]      
+
     # The part that ACTUALLY creates locations
     def create_regions(self):
         create_regions(self)
 
     def set_rules(self):
         rules.set_rules(self)
+
+    # Standard Universal Tracker slot data passthrough
+    @staticmethod
+    def interpret_slot_data(slot_data: Dict[str, Any]) -> Dict[str, Any]:
+        return slot_data    
 
 # Client launch
 

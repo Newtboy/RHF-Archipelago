@@ -1,5 +1,7 @@
 import sys
 
+import kivy.properties
+
 import CommonClient
 import dolphin_memory_engine as dme
 
@@ -66,13 +68,17 @@ class RHFClient(CommonClient.CommonContext):
 		print("[RHF] Level access initialized.")
 
 	async def game_watcher(self):
+		for id in self.completed_checks: # {
+			for ids in worlds.rhythm_heaven_fever.locations.BASE_LEVEL_IDS: # {
+				if (id == ids): # {
+					self.numCompletedLevels += 1
+		self.checkWinCon()
 		print("[RHF Watcher] Started.")
 
 		# Unlock the starting five levels.
 		# Existing completion ranks are preserved.
-		for level in worlds.rhythm_heaven_fever.levels[:5]:
-			self.memory_editor.unlockLevel(level)
 		self.initialize_level_access()
+
 
 		while True:
 			try: # {
@@ -84,10 +90,29 @@ class RHFClient(CommonClient.CommonContext):
 				# await self.check_other()
 				await asyncio.sleep(0.01)
 			# }
+			except ConnectionResetError: # {
+				dme.un_hook()
+				await asyncio.sleep(5)
 			except Exception: # {
 				import traceback
 				traceback.print_exc()
 				sys.exit()
+
+	async def checkWinCon(self):
+		A = 10
+		N = 5
+		if (self.ranksanity): # {
+			N=4
+			if (self.ranksanityRemixes):  # {
+				N=5
+			# }
+		# }
+		if (N*(A-1) <= self.numCompletedLevels): # {
+			await self.send_msgs([{
+				"cmd": "StatusUpdate",
+				"status": 30
+			}])
+		# }
 
 	async def check_other(self):
 		gameState = self.memory_editor.getLevelStatesFromGame()
@@ -226,6 +251,8 @@ class RHFClient(CommonClient.CommonContext):
 				self.requiredRank = args["slot_data"]["Required Rank"]
 			self.useEndless = args["slot_data"]["Include Endless"]
 			self.remixCount = args["slot_data"]["Remix Count"]
+			self.completed_checks = args["checked_locations"]
+			self.numCompletedLevels = 0
 
 			if self.game_watcher_task is None:
 				self.game_watcher_task = asyncio.create_task(

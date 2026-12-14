@@ -1,5 +1,7 @@
+import string
 from typing import *
 
+import worlds.rhythm_heaven_fever
 from BaseClasses import Tutorial
 from worlds.AutoWorld import WebWorld, World
 from .items import *
@@ -81,13 +83,18 @@ class RhythmHeavenFeverWorld(World):
 
     def create_item_pool(self) -> None:
         item_pool = []
+        starting_album = 1
+        album = f"Remix {starting_album}"
+        ignored_levels = [album]+ [str + " Unlock" for str in worlds.rhythm_heaven_fever.levels_dict["core"][album]]
         # Albums
         if (not self.options.levelsanity.value): # {
             for item in ALBUM_ITEM_IDS:
-                item_pool.append(self.create_item(item))
+                if (item != f"Album {starting_album}"): # {
+                    item_pool.append(self.create_item(item))
         else:
             for item in LEVEL_ITEM_IDS:
-                item_pool.append(self.create_item(item))
+                if (item not in ignored_levels): # {
+                    item_pool.append(self.create_item(item))
 
         # Fill remaining locations with junk
         total_locations = len(self.multiworld.get_unfilled_locations(self.player))

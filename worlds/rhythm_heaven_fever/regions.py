@@ -19,9 +19,7 @@ from .data import levels_dict, levels
 if TYPE_CHECKING:
 	from . import RhythmHeavenFeverWorld
 
-# -------------------------------------------------------
 # LOCATION LISTS
-# -------------------------------------------------------
 
 menu = (
 		# list(EXTRA_LEVELS_IDS)
@@ -31,9 +29,7 @@ menu = (
 )
 
 
-# -------------------------------------------------------
 # REGION DEFINITIONS
-# -------------------------------------------------------
 
 def get_regions(world: RhythmHeavenFeverWorld):
 	regions = {
@@ -49,9 +45,7 @@ def get_regions(world: RhythmHeavenFeverWorld):
 	else:
 		enabled_ranks = []
 
-	# -------------------------------------------------------
 	# LEVELSANITY
-	# -------------------------------------------------------
 	if world.options.levelsanity.value:
 		for level_name in levels:
 			regions[level_name] = [level_name]
@@ -68,9 +62,7 @@ def get_regions(world: RhythmHeavenFeverWorld):
 					for rank in enabled_ranks
 				)
 
-	# -------------------------------------------------------
 	# NORMAL ALBUM MODE
-	# -------------------------------------------------------
 	else:
 		for album_index, (remix, album_levels) in enumerate(
 			selected_albums
@@ -85,10 +77,7 @@ def get_regions(world: RhythmHeavenFeverWorld):
 				for level_name in level_names:
 					is_remix = level_name == remix
 
-					if (
-						is_remix
-						and not world.options.ranksanity_use_remixes.value
-					):
+					if (is_remix and not world.options.ranksanity_use_remixes.value):
 						continue
 
 					regions[album_name].extend(
@@ -98,9 +87,7 @@ def get_regions(world: RhythmHeavenFeverWorld):
 
 	return regions
 
-# -------------------------------------------------------
 # VALIDATION
-# -------------------------------------------------------
 
 def validate_regions(regions):
 	assigned = Counter(
@@ -121,9 +108,7 @@ def validate_regions(regions):
 			print(f"DUPLICATE LOCATION ({count}x): {name}")
 
 
-# -------------------------------------------------------
 # REGION CREATION
-# -------------------------------------------------------
 
 def create_regions(world: RhythmHeavenFeverWorld):
 	player = world.player
@@ -133,9 +118,7 @@ def create_regions(world: RhythmHeavenFeverWorld):
 
 	validate_regions(regions)
 
-	# -------------------------------------------------------
 	# CREATE REGIONS
-	# -------------------------------------------------------
 
 	for region_name in regions:
 		region = Region(
@@ -146,9 +129,7 @@ def create_regions(world: RhythmHeavenFeverWorld):
 
 		multiworld.regions.append(region)
 
-	# -------------------------------------------------------
 	# CONNECTIONS
-	# -------------------------------------------------------
 
 	# LEVELSANITY
 	if world.options.levelsanity.value:
@@ -190,9 +171,7 @@ def create_regions(world: RhythmHeavenFeverWorld):
 					state.has(name, player)
 				)
 
-	# -------------------------------------------------------
 	# ASSIGN LOCATIONS TO REGIONS
-	# -------------------------------------------------------
 
 	for region_name, location_names in regions.items():
 
@@ -211,24 +190,13 @@ def create_regions(world: RhythmHeavenFeverWorld):
 			)
 
 
-# -------------------------------------------------------
 # CONNECTION HELPERS
-# -------------------------------------------------------
 
-def connect_regions(
-		multiworld: MultiWorld,
-		player: int,
-		from_name: str,
-		to_name: str,
-		rule=None
-) -> Entrance:
+def connect_regions(multiworld: MultiWorld, player: int, from_name: str, to_name: str, rule=None) -> Entrance:
 	source_region = multiworld.get_region(from_name, player)
 	target_region = multiworld.get_region(to_name, player)
 
-	entrance = source_region.connect(
-		target_region,
-		f"{from_name} -> {to_name}"
-	)
+	entrance = source_region.connect(target_region,f"{from_name} -> {to_name}")
 
 	if rule is not None:
 		entrance.access_rule = rule

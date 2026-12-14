@@ -248,9 +248,13 @@ class RHFClient(CommonClient.CommonContext):
 			return
 
 		if not self.levelsanity:
-			if (item.item in worlds.rhythm_heaven_fever.ALBUM_ITEM_IDS): # {
-				album = int(item.item.removeprefix("Album "))
-				self.game_memory = self.memory_editor.unlockAlbum(album, self.game_memory)
+			for name, item_id in worlds.rhythm_heaven_fever.ALBUM_ITEM_IDS.items():
+				if item.item == item_id:
+					album = int(name.removeprefix("Album "))
+					
+					self.memory_editor.unlockAlbum(album, self.game_memory)
+					
+					return
 		else:
 			for name, item_id in worlds.rhythm_heaven_fever.LEVEL_ITEM_IDS.items():
 				if item.item == item_id:

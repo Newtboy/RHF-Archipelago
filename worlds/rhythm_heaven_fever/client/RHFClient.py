@@ -68,11 +68,6 @@ class RHFClient(CommonClient.CommonContext):
 		print("[RHF] Level access initialized.")
 
 	async def game_watcher(self):
-		for id in self.completed_checks: # {
-			for ids in worlds.rhythm_heaven_fever.locations.BASE_LEVEL_IDS: # {
-				if (id == ids): # {
-					self.numCompletedLevels += 1
-		self.checkWinCon()
 		print("[RHF Watcher] Started.")
 
 		# Unlock the starting five levels.
@@ -86,6 +81,7 @@ class RHFClient(CommonClient.CommonContext):
 					raise ConnectionResetError("Dolphin disconnected.")
 				# }
 				await self.check_levels()
+				await self.check_winCon()
 				await self.lock_levels()
 				# await self.check_other()
 				await asyncio.sleep(0.01)
@@ -98,21 +94,21 @@ class RHFClient(CommonClient.CommonContext):
 				traceback.print_exc()
 				sys.exit()
 
-	async def checkWinCon(self):
-		A = 10
-		N = 5
-		if (self.ranksanity): # {
-			N=4
-			if (self.ranksanityRemixes):  # {
-				N=5
-			# }
-		# }
-		if (N*(A-1) <= self.numCompletedLevels): # {
-			await self.send_msgs([{
-				"cmd": "StatusUpdate",
-				"status": 30
-			}])
-		# }
+	async def check_winCon(self):
+		if self.goal_sent:
+			return
+
+		remix_locations = worlds.rhythm_heaven_fever.levels_dict["core"]		
+
+		if self.ranksanity and self.ranksanityRemixes:
+			rank = self.ranks[min(self.requiredRank, len(self.ranks) -1)]
+			goal_locations = [RANKSANITY_LOCATION_IDS[f"{name}: {rank}"] for name in remix_locations]
+		else:
+			goal_locations = [BASE_LEVEL_IDS[name] for name in remix_locations]
+
+		if len(self.checked_locations.intersection(goal_locations)) >= self.remixCount:
+			await self.send_msgs([{"cmd": "StatusUpdate", "status": 30}])
+			self.goal_sent = True
 
 	async def check_other(self):
 		gameState = self.memory_editor.getLevelStatesFromGame()
@@ -246,13 +242,11 @@ class RHFClient(CommonClient.CommonContext):
 			self.ranksanityCap = args["slot_data"]["Ranksanity Cap"]
 			self.ranksanityRemixes = args["slot_data"]["Ranksanity Use Remixes"]
 			self.levelsanity = args["slot_data"]["Levelsanity"]
-			if (not self.ranksanity):  # {
+			# if (not self.ranksanity):  # {
 				# Don't bother making this if ranksanity is enabled, bugs show up nicer if it crashes :)
-				self.requiredRank = args["slot_data"]["Required Rank"]
+			self.requiredRank = args["slot_data"]["Required Rank"]
 			self.useEndless = args["slot_data"]["Include Endless"]
 			self.remixCount = args["slot_data"]["Remix Count"]
-			self.completed_checks = args["checked_locations"]
-			self.numCompletedLevels = 0
 
 			if self.game_watcher_task is None:
 				self.game_watcher_task = asyncio.create_task(

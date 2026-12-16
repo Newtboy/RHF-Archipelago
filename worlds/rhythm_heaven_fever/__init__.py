@@ -85,7 +85,7 @@ class RhythmHeavenFeverWorld(World):
         item_pool = []
         starting_album = 1
         album = f"Remix {starting_album}"
-        ignored_levels = [album]+ [str + " Unlock" for str in worlds.rhythm_heaven_fever.levels_dict["core"][album]]
+        ignored_levels = [album + " Unlock"] + [str + " Unlock" for str in worlds.rhythm_heaven_fever.levels_dict["core"][album]]
         # Albums
         if (not self.options.levelsanity.value): # {
             for item in ALBUM_ITEM_IDS:

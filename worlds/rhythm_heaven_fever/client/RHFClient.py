@@ -43,7 +43,8 @@ class RHFClient(CommonClient.CommonContext):
 				"Make sure Dolphin is running."
 			)
 
-		self.game_memory = RHFMemory(self)
+		if self.game_memory is None:
+			self.game_memory = RHFMemory(self)
 
 		self.memory_editor.show_all_cols()
 
@@ -84,7 +85,7 @@ class RHFClient(CommonClient.CommonContext):
 				await self.check_winCon()
 				await self.lock_levels()
 				# await self.check_other()
-				await asyncio.sleep(0.01)
+				await asyncio.sleep(1)
 			# }
 			except ConnectionResetError: # {
 				dme.un_hook()
@@ -98,15 +99,21 @@ class RHFClient(CommonClient.CommonContext):
 		if self.goal_sent:
 			return
 
-		remix_locations = worlds.rhythm_heaven_fever.levels_dict["core"]		
+		if self.goalCriteria == 0: # Goal criteria is levels
+			goal_checks = worlds.rhythm_heaven_fever.levels
+			needed = self.levelCount
 
-		if self.ranksanity and self.ranksanityRemixes:
-			rank = self.ranks[min(self.requiredRank, len(self.ranks) -1)]
-			goal_locations = [RANKSANITY_LOCATION_IDS[f"{name}: {rank}"] for name in remix_locations]
-		else:
-			goal_locations = [BASE_LEVEL_IDS[name] for name in remix_locations]
+		elif self.goalCriteria == 1: # Goal criteria is remixes
+			goal_checks = worlds.rhythm_heaven_fever.levels_dict["core"]
+			needed = self.remixCount
 
-		if len(self.checked_locations.intersection(goal_locations)) >= self.remixCount:
+		else: # Goal criteria is albums
+			goal_checks = worlds.rhythm_heaven_fever.levels_dict["core"] # TODO - Use remix logic for now
+			needed = self.albumCount
+
+		goal_locations = [BASE_LEVEL_IDS[name] for name in goal_checks]
+
+		if len(self.checked_locations.intersection(goal_locations)) >= needed:
 			await self.send_msgs([{"cmd": "StatusUpdate", "status": 30}])
 			self.goal_sent = True
 
@@ -123,13 +130,7 @@ class RHFClient(CommonClient.CommonContext):
 		gameState = self.memory_editor.getLevelStatesFromGame()
 
 		for i, level in enumerate(worlds.rhythm_heaven_fever.levels): # {
-			if (level not in gameState): # {
-				continue
-			# }
-
-			# no more OoL Checks for you
-			# I'm the original        coder
-			if (self.game_memory.level_state[level]["ap_received"] == False): # {
+			if (level not in gameState or self.game_memory.level_state[level]["ap_received"] == False):
 				continue
 
 			achieved_rank = gameState[level]
@@ -143,22 +144,17 @@ class RHFClient(CommonClient.CommonContext):
 			else:
 				achieved_rank = previous_rank
 
-			if not self.ranksanity:
-				required_rank = (
-					LevelCompletion.OK
-					if self.requiredRank == 0
-					else LevelCompletion.SUPERB
-				)
+			required_rank = (
+				LevelCompletion.OK
+				if self.requiredRank == 0
+				else LevelCompletion.SUPERB
+			)
 
-				if achieved_rank >= required_rank:
-					await self.sendLevelCheck(level)
+			if achieved_rank >= required_rank:
+				await self.sendLevelCheck(level)
 
-			else: # {
-				if (self.memory_editor.getLastPlayedLevel() == i): # {
-					await self.sendLevelCheck(level)
-				# }
+			if self.ranksanity:
 				await self.check_ranksanity(level, achieved_rank)
-			# }
 
 	async def check_ranksanity(self, level: str, achieved_rank):
 		for rank_name in self.ranks:
@@ -237,16 +233,20 @@ class RHFClient(CommonClient.CommonContext):
 				"Dolphin disconnected."
 			)
 
-		if cmd == "Connected":
+		if cmd == "Connected":		
 			self.ranksanity = args["slot_data"]["Ranksanity"]
 			self.ranksanityCap = args["slot_data"]["Ranksanity Cap"]
 			self.ranksanityRemixes = args["slot_data"]["Ranksanity Use Remixes"]
 			self.levelsanity = args["slot_data"]["Levelsanity"]
-			# if (not self.ranksanity):  # {
-				# Don't bother making this if ranksanity is enabled, bugs show up nicer if it crashes :)
 			self.requiredRank = args["slot_data"]["Required Rank"]
 			self.useEndless = args["slot_data"]["Include Endless"]
 			self.remixCount = args["slot_data"]["Remix Count"]
+			self.goalCriteria = args["slot_data"]["Goal Criteria"]
+			self.levelCount = args["slot_data"]["Level Count"]
+			self.albumCount = args["slot_data"]["Album Count"]
+
+			self.sent_locations.clear()
+			self.goal_sent = False				
 
 			if self.game_watcher_task is None:
 				self.game_watcher_task = asyncio.create_task(

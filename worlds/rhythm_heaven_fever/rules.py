@@ -59,8 +59,17 @@ def set_rules(world: "RhythmHeavenFeverWorld"):
 			).access_rule = rule
 
 	# GOAL
-	goal_locations = list(data.levels_dict["core"])
-	needed = world.options.remix_count.value
+	if world.options.goal_criteria == 0: # Goal criteria is levels
+		goal_locations = data.levels.copy()
+		needed = world.options.level_count.value
+
+	elif world.options.goal_criteria == 1: # Goal criteria is remixes
+		goal_locations = list(data.levels_dict["core"])
+		needed = world.options.remix_count.value
+
+	else: # Goal criteria is albums
+		goal_locations = list(data.levels_dict["core"]) # TODO - for now just copy remix logic
+		needed = world.options.album_count.value		
 	
 	world.multiworld.completion_condition[player] = (
 		lambda state: sum(

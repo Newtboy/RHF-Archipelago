@@ -59,21 +59,32 @@ def set_rules(world: "RhythmHeavenFeverWorld"):
 			).access_rule = rule
 
 	# GOAL
-	if world.options.goal_criteria == 0: # Goal criteria is levels
-		goal_locations = data.levels.copy()
-		needed = world.options.level_count.value
+	if world.options.goal_criteria <= 1:
+		if world.options.goal_criteria == 0: # Goal criteria is levels
+			goal_locations = data.levels.copy()
+			needed = world.options.level_count.value
 
-	elif world.options.goal_criteria == 1: # Goal criteria is remixes
-		goal_locations = list(data.levels_dict["core"])
-		needed = world.options.remix_count.value
+		else: # Goal criteria is remixes
+			goal_locations = list(data.levels_dict["core"])
+			needed = world.options.remix_count.value
+
+		world.multiworld.completion_condition[player] = (
+			lambda state: sum(
+				state.can_reach_location(location_name, player)
+				for location_name in goal_locations
+			) >= needed
+		)			
 
 	else: # Goal criteria is albums
-		goal_locations = list(data.levels_dict["core"]) # TODO - for now just copy remix logic
-		needed = world.options.album_count.value		
-	
-	world.multiworld.completion_condition[player] = (
-		lambda state: sum(
-			state.can_reach_location(location_name, player)
-			for location_name in goal_locations
-		) >= needed
-	)
+		goal_locations = [
+			[*album_levels, remix]
+			for remix, album_levels in data.levels_dict["core"].items()
+		]
+		needed = world.options.album_count.value
+
+		world.multiworld.completion_condition[player] = (
+			lambda state: sum(
+				all(state.can_reach_location(location_name, player) for location_name in album)
+				for album in goal_locations
+			) >= needed
+		)					

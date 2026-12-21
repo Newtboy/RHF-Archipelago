@@ -99,23 +99,32 @@ class RHFClient(CommonClient.CommonContext):
 		if self.goal_sent:
 			return
 
-		if self.goalCriteria == 0: # Goal criteria is levels
-			goal_checks = worlds.rhythm_heaven_fever.levels
-			needed = self.levelCount
+		if self.goalCriteria <= 1:
+			if self.goalCriteria == 0: # Goal criteria is levels
+				goal_checks = worlds.rhythm_heaven_fever.levels
+				needed = self.levelCount
 
-		elif self.goalCriteria == 1: # Goal criteria is remixes
-			goal_checks = worlds.rhythm_heaven_fever.levels_dict["core"]
-			needed = self.remixCount
+			else: # Goal criteria is remixes
+				goal_checks = worlds.rhythm_heaven_fever.levels_dict["core"]
+				needed = self.remixCount
+
+			if sum(BASE_LEVEL_IDS[name] in self.checked_locations for name in goal_checks) >= needed:
+				self.goal_sent = True
+								
 
 		else: # Goal criteria is albums
-			goal_checks = worlds.rhythm_heaven_fever.levels_dict["core"] # TODO - Use remix logic for now
+			goal_checks = [
+				[*album_levels, remix]
+				for remix, album_levels in worlds.rhythm_heaven_fever.levels_dict["core"].items()
+			]
 			needed = self.albumCount
 
-		goal_locations = [BASE_LEVEL_IDS[name] for name in goal_checks]
+			if sum(all(BASE_LEVEL_IDS[name] in self.checked_locations for name in album) for album in goal_checks) >= needed:
+				self.goal_sent = True
 
-		if len(self.checked_locations.intersection(goal_locations)) >= needed:
+		if self.goal_sent:
 			await self.send_msgs([{"cmd": "StatusUpdate", "status": 30}])
-			self.goal_sent = True
+
 
 	async def check_other(self):
 		gameState = self.memory_editor.getLevelStatesFromGame()

@@ -43,7 +43,8 @@ class RHFClient(CommonClient.CommonContext):
 				"Make sure Dolphin is running."
 			)
 
-		self.game_memory = RHFMemory(self)
+		if self.game_memory is None:
+			self.game_memory = RHFMemory(self)
 
 		self.memory_editor.show_all_cols()
 
@@ -68,11 +69,6 @@ class RHFClient(CommonClient.CommonContext):
 		print("[RHF] Level access initialized.")
 
 	async def game_watcher(self):
-		for id in self.completed_checks: # {
-			for ids in worlds.rhythm_heaven_fever.locations.BASE_LEVEL_IDS: # {
-				if (id == ids): # {
-					self.numCompletedLevels += 1
-		self.checkWinCon()
 		print("[RHF Watcher] Started.")
 
 		# Unlock the starting five levels.
@@ -86,9 +82,10 @@ class RHFClient(CommonClient.CommonContext):
 					raise ConnectionResetError("Dolphin disconnected.")
 				# }
 				await self.check_levels()
+				await self.check_winCon()
 				await self.lock_levels()
 				# await self.check_other()
-				await asyncio.sleep(0.01)
+				await asyncio.sleep(1)
 			# }
 			except ConnectionResetError: # {
 				dme.un_hook()
@@ -98,21 +95,36 @@ class RHFClient(CommonClient.CommonContext):
 				traceback.print_exc()
 				sys.exit()
 
-	async def checkWinCon(self):
-		A = 10
-		N = 5
-		if (self.ranksanity): # {
-			N=4
-			if (self.ranksanityRemixes):  # {
-				N=5
-			# }
-		# }
-		if (N*(A-1) <= self.numCompletedLevels): # {
-			await self.send_msgs([{
-				"cmd": "StatusUpdate",
-				"status": 30
-			}])
-		# }
+	async def check_winCon(self):
+		if self.goal_sent:
+			return
+
+		if self.goalCriteria <= 1:
+			if self.goalCriteria == 0: # Goal criteria is levels
+				goal_checks = worlds.rhythm_heaven_fever.levels
+				needed = self.levelCount
+
+			else: # Goal criteria is remixes
+				goal_checks = worlds.rhythm_heaven_fever.levels_dict["core"]
+				needed = self.remixCount
+
+			if sum(BASE_LEVEL_IDS[name] in self.checked_locations for name in goal_checks) >= needed:
+				self.goal_sent = True
+								
+
+		else: # Goal criteria is albums
+			goal_checks = [
+				[*album_levels, remix]
+				for remix, album_levels in worlds.rhythm_heaven_fever.levels_dict["core"].items()
+			]
+			needed = self.albumCount
+
+			if sum(all(BASE_LEVEL_IDS[name] in self.checked_locations for name in album) for album in goal_checks) >= needed:
+				self.goal_sent = True
+
+		if self.goal_sent:
+			await self.send_msgs([{"cmd": "StatusUpdate", "status": 30}])
+
 
 	async def check_other(self):
 		gameState = self.memory_editor.getLevelStatesFromGame()
@@ -127,13 +139,7 @@ class RHFClient(CommonClient.CommonContext):
 		gameState = self.memory_editor.getLevelStatesFromGame()
 
 		for i, level in enumerate(worlds.rhythm_heaven_fever.levels): # {
-			if (level not in gameState): # {
-				continue
-			# }
-
-			# no more OoL Checks for you
-			# I'm the original        coder
-			if (self.game_memory.level_state[level]["ap_received"] == False): # {
+			if (level not in gameState or self.game_memory.level_state[level]["ap_received"] == False):
 				continue
 
 			achieved_rank = gameState[level]
@@ -147,22 +153,17 @@ class RHFClient(CommonClient.CommonContext):
 			else:
 				achieved_rank = previous_rank
 
-			if not self.ranksanity:
-				required_rank = (
-					LevelCompletion.OK
-					if self.requiredRank == 0
-					else LevelCompletion.SUPERB
-				)
+			required_rank = (
+				LevelCompletion.OK
+				if self.requiredRank == 0
+				else LevelCompletion.SUPERB
+			)
 
-				if achieved_rank >= required_rank:
-					await self.sendLevelCheck(level)
+			if achieved_rank >= required_rank:
+				await self.sendLevelCheck(level)
 
-			else: # {
-				if (self.memory_editor.getLastPlayedLevel() == i): # {
-					await self.sendLevelCheck(level)
-				# }
+			if self.ranksanity:
 				await self.check_ranksanity(level, achieved_rank)
-			# }
 
 	async def check_ranksanity(self, level: str, achieved_rank):
 		for rank_name in self.ranks:
@@ -241,18 +242,20 @@ class RHFClient(CommonClient.CommonContext):
 				"Dolphin disconnected."
 			)
 
-		if cmd == "Connected":
+		if cmd == "Connected":		
 			self.ranksanity = args["slot_data"]["Ranksanity"]
 			self.ranksanityCap = args["slot_data"]["Ranksanity Cap"]
 			self.ranksanityRemixes = args["slot_data"]["Ranksanity Use Remixes"]
 			self.levelsanity = args["slot_data"]["Levelsanity"]
-			if (not self.ranksanity):  # {
-				# Don't bother making this if ranksanity is enabled, bugs show up nicer if it crashes :)
-				self.requiredRank = args["slot_data"]["Required Rank"]
+			self.requiredRank = args["slot_data"]["Required Rank"]
 			self.useEndless = args["slot_data"]["Include Endless"]
 			self.remixCount = args["slot_data"]["Remix Count"]
-			self.completed_checks = args["checked_locations"]
-			self.numCompletedLevels = 0
+			self.goalCriteria = args["slot_data"]["Goal Criteria"]
+			self.levelCount = args["slot_data"]["Level Count"]
+			self.albumCount = args["slot_data"]["Album Count"]
+
+			self.sent_locations.clear()
+			self.goal_sent = False				
 
 			if self.game_watcher_task is None:
 				self.game_watcher_task = asyncio.create_task(

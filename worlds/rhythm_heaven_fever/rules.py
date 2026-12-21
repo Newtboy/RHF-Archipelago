@@ -59,64 +59,32 @@ def set_rules(world: "RhythmHeavenFeverWorld"):
 			).access_rule = rule
 
 	# GOAL
-	required_rank = RANKS[
-		min(
-			world.options.required_rank.value,
-			world.options.ranksanity_max_cap.value - 1
-		)
-	]
+	if world.options.goal_criteria <= 1:
+		if world.options.goal_criteria == 0: # Goal criteria is levels
+			goal_locations = data.levels.copy()
+			needed = world.options.level_count.value
 
-	if world.options.ranksanity.value:
-		goal_locations = [
-			location_name
-			for location_name in ALL_LOCATION_TABLE
-			if location_name.endswith(f": {required_rank}")
-			   and (
-					   world.options.ranksanity_use_remixes.value
-					   or location_name.rsplit(": ", 1)[0]
-					   not in data.levels_dict["core"]
-			   )
-		]
-	else:
-		goal_locations = selected_levels.copy()
+		else: # Goal criteria is remixes
+			goal_locations = list(data.levels_dict["core"])
+			needed = world.options.remix_count.value
 
-	# Exclude free content from the goal.
-	if world.options.levelsanity.value:
-		goal_locations = [
-			location_name
-			for location_name in goal_locations
-			if selected_levels.index(
-				location_name.split(": ", 1)[0]
-			) >= 5
-		]
-	else:
-		goal_locations = [
-			location_name
-			for location_name in goal_locations
-			if location_name not in data.levels_dict["core"].get(
-				list(data.levels_dict["core"])[0], []
-			)
-			   and location_name != list(data.levels_dict["core"])[0]
-		]
+		world.multiworld.completion_condition[player] = (
+			lambda state: sum(
+				state.can_reach_location(location_name, player)
+				for location_name in goal_locations
+			) >= needed
+		)			
 
-	needed = min(
-		world.options.remix_count.value*5,
-		len(goal_locations)
-	)
-	# DEBUG: Verify goal locations exist.
-	for location_name in goal_locations:
-		try:
-			world.multiworld.get_location(location_name, player)
-		except KeyError:
-			print(
-				f"MISSING GOAL LOCATION: {location_name} "
-				f"(Ranksanity={world.options.ranksanity.value}, "
-				f"Remixes={world.options.ranksanity_use_remixes.value}, "
-				f"Levelsanity={world.options.levelsanity.value})"
-			)
-	world.multiworld.completion_condition[player] = (
-		lambda state: sum(
-			state.can_reach_location(location_name, player)
-			for location_name in goal_locations
-		) >= needed
-	)
+	else: # Goal criteria is albums
+		goal_locations = [
+			[*album_levels, remix]
+			for remix, album_levels in data.levels_dict["core"].items()
+		]
+		needed = world.options.album_count.value
+
+		world.multiworld.completion_condition[player] = (
+			lambda state: sum(
+				all(state.can_reach_location(location_name, player) for location_name in album)
+				for album in goal_locations
+			) >= needed
+		)					

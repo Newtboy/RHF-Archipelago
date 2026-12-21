@@ -5,13 +5,11 @@ from Options import Choice, Range, Toggle, DeathLink, DefaultOnToggle, OptionGro
 
 class RequiredRank(Choice):
     """
-    The rank required to receive a check on a level.
+    The rank required to receive a level's check.
 
     OK: Any passing rank will reward a check
 
     Superb: Better than OK, while still allowing a few misses
-
-    Does not apply when Ranksanity is enabled
     """
     display_name = "Required Rank"
     option_ok = 0
@@ -19,17 +17,29 @@ class RequiredRank(Choice):
     default = 1
 
 class Ranksanity(Toggle): # {
-    """Use ranksanity"""
+    """
+    Enable or Disable Ranksanity.
+    
+    With Ranksanity enabled each completion rank will have its own check, adding up to 3 checks per level
+    """
     display_name = "Ranksanity"
     default = Toggle.option_false
 
 class RanksanityUseRemixes(Toggle): # {
-    """Allow ranksanity to affect remixes"""
+    """
+    Enable or Disable Ranksanity for Remix levels.
+
+    If disabled, Remix levels will only have their base check added to the pool.
+    """
     display_name = "Remixes in ranksanity?"
     default = Toggle.option_false
 
 class RanksanityMaxCap(Choice): # {
-    """The highest check level for ranksanity"""
+    """
+    The highest level to add Ranksanity checks for. All ranks below this value are also included.
+
+    Note that Perfect requires the perfect opportunity to appear randomly and may add significant time.
+    """
     display_name = "Ranksanity Cap"
     option_perfect = 3
     option_superb = 2
@@ -37,7 +47,12 @@ class RanksanityMaxCap(Choice): # {
     default = 2
 
 class LevelUnlockType(Choice): # {
-    """Randomize *every* level"""
+    """
+    Choose method of unlocking levels.
+
+    album: 10 Album items will be added to the pool that each unlock one full column of five levels.
+    individual: 50 level items will be added to the pool that each unlock one individual level.
+    """
     display_name="Level Unlock Type"
     option_album = 0
     option_individual = 1
@@ -47,26 +62,58 @@ class IncludeEndless(Toggle):
     """
     Adds endless games to the pool.
     Each endless game has a high score that must be reached to send a check.
+    ***** NOT CURRENTLY IMPLEMENTED *****
     """
     display_name = "Include Endless"
 
+class GoalCriteria(Choice):
+    """
+    Determines how to achieve the goal.
+
+    levels: Require a certain number of any levels completed at the required rank.
+    remixes: Require a certain number of remix levels completed at the required rank.
+    albums: Require a certain number of full albums (columns) completed at the required rank. Minimum of 5, maximum of 10 (at 10 this is equivalent to 50 levels)
+    """
+    display_name = "Goal Criteria"
+    option_levels = 0
+    option_remixes = 1
+    option_albums = 2
+    default = 0
+
+class LevelCount(Range):
+    """
+    Number of levels that must be cleared to goal. Minimum of 25, maximum of 50 (every level in the game)
+    This option is ignored if Goal Criteria is set to anything other than levels.
+    """
+    display_name = "Level Count"
+    range_start = 25
+    range_end = 50
+    default = 25 
 
 class RemixCount(Range):
     """
-    Number of remixes before goal. (Reduces total number of levels to be played).
-    This becomes number of levels before goal (remix count * 5)
+    Number of remixes that must be cleared to goal. Minimum of 5, maximum of 10 (every remix in the game)
+    This option is ignored if Goal Criteria is set to anything other than remixes.
     """
     display_name = "Remix Count"
-    range_start = 4
+    range_start = 5
     range_end = 10
     default = 5
+
+class AlbumCount(Range):
+    """
+    Number of albums that must be cleared to goal. Minimum of 5, maximum of 10 (at 10 this is equivalent to 50 levels)
+    This option is ignored if Goal Criteria is set to anything other than albums.
+    """
+    display_name = "Album Count"
+    range_start = 5
+    range_end = 10
+    default = 5    
 
 
 rhythm_heaven_fever_option_groups = [
     OptionGroup("Core", [
-        RequiredRank,
-        RemixCount,
-        IncludeEndless
+        RequiredRank, GoalCriteria, LevelCount, RemixCount, AlbumCount, IncludeEndless
     ]),
     OptionGroup("Sanities", [
         Ranksanity, RanksanityMaxCap, RanksanityUseRemixes, LevelUnlockType
@@ -81,5 +128,8 @@ class RhythmHeavenFeverOptions(PerGameCommonOptions):
     ranksanity_max_cap: RanksanityMaxCap
     ranksanity_use_remixes: RanksanityUseRemixes
     levelsanity: LevelUnlockType
-    remix_count: RemixCount
     include_endless: IncludeEndless
+    goal_criteria: GoalCriteria
+    level_count: LevelCount
+    remix_count: RemixCount
+    album_count: AlbumCount

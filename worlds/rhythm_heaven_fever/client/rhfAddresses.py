@@ -21,6 +21,7 @@ class Address: # {
 		startAddr = self.slot_starts[self.slot]
 
 		self.colCountAddr = startAddr + 0x09
+		self.extraRowAddr = startAddr + 0x3d
 		self.lastPlayedLevelAddr = startAddr + 0x0a
 
 		self.levelStatusDictToAddri: dict[str,int] = {
@@ -46,6 +47,10 @@ class Address: # {
 		self.baristaCongratulatesPerfectCampaignDoneAddr = startAddr + 0x252
 		self.firstTimeInDualPlayAddr = startAddr + 0x253
 		self.englishOrSpanishVoiceAddr = startAddr + 0x254
+
+		self.resultsScreenRankAwarded = 0x9060a1d5
+		self.sceneTitlePointer = 0x90000864
+		self.sceneTitlePointerOffsets = [0x00, 0x00, 0x00, 0x06]
 
 	def set_slot(self, slotNum):
 		self.__init__(slotNum)

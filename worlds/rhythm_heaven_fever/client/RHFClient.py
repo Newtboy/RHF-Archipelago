@@ -29,6 +29,8 @@ class RHFClient(CommonClient.CommonContext):
 		self.game_watcher_task = None
 
 		self.goal_sent = False
+		self.current_scene = None
+		self.awaiting_result = True
 
 		self.sent_locations = set()
 
@@ -81,6 +83,16 @@ class RHFClient(CommonClient.CommonContext):
 				if not dme.is_hooked(): # {
 					raise ConnectionResetError("Dolphin disconnected.")
 				# }
+				
+				self.current_scene = self.memory_editor.getCurrentScene()
+
+				if self.current_scene == "Grad" and self.awaiting_result == True:
+					await self.handle_result()
+					await asyncio.sleep(0.1)
+					continue
+				elif self.current_scene != "Grad":
+					self.awaiting_result = True
+				
 				await self.check_levels()
 				await self.check_winCon()
 				await self.lock_levels()
@@ -135,6 +147,26 @@ class RHFClient(CommonClient.CommonContext):
 			if (self.game_memory.level_state[level]["ap_received"] == False): # {
 				self.memory_editor.lockLevel(level)
 
+	async def handle_result(self):
+		result = self.memory_editor.getLevelResult()
+
+		if 0x7b <= result <= 0x7d:
+			current_level = worlds.rhythm_heaven_fever.levels[self.memory_editor.getLastPlayedLevel()]
+			previous_rank = self.game_memory.level_state[current_level]["highest_rank"]
+
+			match result:
+				case 0x7b:
+					status = LevelCompletion.SUPERB
+				case 0x7c:
+					status = LevelCompletion.OK
+				case _:
+					status = LevelCompletion.TRYAGAIN
+
+			if status > previous_rank:
+				self.memory_editor.setLevelState(current_level, status)
+
+			self.awaiting_result = False
+
 	async def check_levels(self):
 		gameState = self.memory_editor.getLevelStatesFromGame()
 
@@ -147,9 +179,6 @@ class RHFClient(CommonClient.CommonContext):
 
 			if achieved_rank > previous_rank:
 				self.game_memory.level_state[level]["highest_rank"] = achieved_rank
-
-				self.update_next_level(level)
-
 			else:
 				achieved_rank = previous_rank
 
@@ -192,32 +221,6 @@ class RHFClient(CommonClient.CommonContext):
 		}])
 
 		self.sent_locations.add(location_id)
-
-	def update_next_level(self, current_level):
-		levels = worlds.rhythm_heaven_fever.levels
-
-		current_index = levels.index(current_level)
-
-		# Ignore the first five levels.
-		if current_index < 5:
-			return
-
-		next_index = current_index + 1
-
-		if next_index >= len(levels):
-			return
-
-		next_level = levels[next_index]
-
-		if self.game_memory.level_state[next_level]["ap_received"]:
-			return
-
-		self.memory_editor.lockLevel(next_level)
-
-		print(
-			f"[RHF Progression] Locked {next_level}: "
-			"AP item not received."
-		)
 
 	async def sendRanksanityCheck(self, name: str, rank: str):
 		location_name = f"{name}: {rank}"

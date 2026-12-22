@@ -34,7 +34,6 @@ class RHFMemoryEditor: # {
 			value.to_bytes(1, byteorder="big", signed=False)
 		)
 
-
 	def read_u64(self, address):
 		return int.from_bytes(
 			self.read_bytes(address, 8),
@@ -51,6 +50,7 @@ class RHFMemoryEditor: # {
 			address,
 			value.to_bytes(8, byteorder="big", signed=False)
 		)
+
 	def setLevelState(self, level:str, completion: LevelCompletion):
 		match completion: # {
 			case LevelCompletion.NOTRECEIVED: # {
@@ -88,6 +88,20 @@ class RHFMemoryEditor: # {
 		for level in self.addresses.levels[startIndex:startIndex + 5]:
 			memoryState.level_state[level]["ap_received"] = True
 			self.unlockLevel(level)
+
+	def getCurrentScene(self):
+		pointer = self.addresses.sceneTitlePointer
+		offsets = self.addresses.sceneTitlePointerOffsets
+
+		try:
+			scene_data = dme.read_bytes(dme.follow_pointers(pointer,offsets),4)
+		except:
+			return None
+
+		return scene_data.decode("ascii", errors="replace")
+
+	def getLevelResult(self):
+		return self.read_u8(self.addresses.resultsScreenRankAwarded)
 
 	def getLastPlayedLevel(self):
 		"""Returns rough absolute level, should be 0 upon completing monkey watch"""
@@ -128,6 +142,7 @@ class RHFMemoryEditor: # {
 
 	def show_all_cols(self):
 		self.write_u8(self.addresses.colCountAddr, 0x09)
+		self.write_u8(self.addresses.extraRowAddr, 0x01)
 
 
 class RHFMemory: # {

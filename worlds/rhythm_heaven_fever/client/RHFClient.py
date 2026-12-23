@@ -21,18 +21,24 @@ class RHFClient(CommonClient.CommonContext):
 	game = "Rhythm Heaven Fever"
 	items_handling = 0b111
 
-	def __init__(self, server_address, password, slot):
+	def __init__(self, server_address, password):
 		super().__init__(server_address, password)
 
-		self.memory_editor = RHFMemoryEditor(slotnum=slot-1)
+		self.memory_editor = None
 		self.game_memory = None
 		self.game_watcher_task = None
 
 		self.goal_sent = False
 		self.current_scene = None
 		self.awaiting_result = True
+		self.active_slot = None
 
 		self.sent_locations = set()
+
+	def make_gui(self):
+		ui = super().make_gui()
+		ui.base_title = "Archipelago Rhythm Heaven Fever Client"
+		return ui		
 
 	async def server_auth(self, password_requested=False):
 		await super().server_auth(password_requested)
@@ -44,11 +50,6 @@ class RHFClient(CommonClient.CommonContext):
 			raise ConnectionResetError(
 				"Make sure Dolphin is running."
 			)
-
-		if self.game_memory is None:
-			self.game_memory = RHFMemory(self)
-
-		self.memory_editor.show_all_cols()
 
 		await self.get_username()
 		await self.send_connect()
@@ -75,17 +76,57 @@ class RHFClient(CommonClient.CommonContext):
 
 		# Unlock the starting five levels.
 		# Existing completion ranks are preserved.
-		self.initialize_level_access()
+		# self.initialize_level_access()
 
+		if self.game_memory == None:
+			self.game_memory = RHFMemory(self)
+
+		if self.memory_editor == None:
+			self.memory_editor = RHFMemoryEditor()
+
+		loaded_scene = self.memory_editor.getCurrentScene()
+
+		if self.active_slot == None and (loaded_scene == "Titl" or loaded_scene == "Stra"):
+			self.memory_editor.setActiveSlot(0x04) # We're on title screen, set to unreachable slot so we always know when one is selected
 
 		while True:
 			try: # {
 				if not dme.is_hooked(): # {
 					raise ConnectionResetError("Dolphin disconnected.")
-				# }
-				
+				# }		
+
 				self.current_scene = self.memory_editor.getCurrentScene()
 
+				# Listen for active slot on title screen
+				if self.active_slot == None:
+					if self.current_scene != "Titl" and self.current_scene != "Stra" and self.current_scene != "Navi": # Connected after loading
+						memory_slot = self.memory_editor.getActiveSlot()
+						self.memory_editor = RHFMemoryEditor(memory_slot)
+						self.active_slot = memory_slot
+						self.memory_editor.show_all_cols()
+						self.initialize_level_access()
+
+					elif self.current_scene == "Titl":
+						memory_slot = self.memory_editor.getActiveSlot()
+
+						if memory_slot < 4:
+							if memory_slot != 0:
+								self.memory_editor = RHFMemoryEditor(memory_slot)
+							
+							self.active_slot = memory_slot
+
+							self.memory_editor.setProfileType(1) # Skip rhythm test
+							self.memory_editor.show_all_cols()
+							self.initialize_level_access()
+						else:
+							await asyncio.sleep(0.01) # Want to grab a slot change as fast as possible before main menu loads
+							continue
+
+					else: # On the strap warning screen, we can snooze
+						await asyncio.sleep(1)
+						continue
+
+				# Handle results screen
 				if self.current_scene == "Grad" and self.awaiting_result == True:
 					await self.handle_result()
 					await asyncio.sleep(0.1)
@@ -306,7 +347,8 @@ class RHFClient(CommonClient.CommonContext):
 # Client shit
 import asyncio
 from CommonClient import get_base_parser, server_loop, gui_enabled
-def run_client(*launcher_args, slot):
+
+def run_client(*launcher_args):
 	parser = get_base_parser(
 		description="Rhythm Heaven Fever Archipelago Client."
 	)
@@ -316,8 +358,7 @@ def run_client(*launcher_args, slot):
 	async def _run():
 		ctx = RHFClient(
 			args.connect,
-			args.password,
-			slot
+			args.password
 		)
 
 		# Start the server loop in the background.

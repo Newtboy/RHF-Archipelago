@@ -48,6 +48,7 @@ class Address: # {
 		self.firstTimeInDualPlayAddr = startAddr + 0x253
 		self.englishOrSpanishVoiceAddr = startAddr + 0x254
 
+		self.activeSlot = 0x9066a73c
 		self.resultsScreenRankAwarded = 0x9060a1d5
 		self.sceneTitlePointer = 0x90000864
 		self.sceneTitlePointerOffsets = [0x00, 0x00, 0x00, 0x06]

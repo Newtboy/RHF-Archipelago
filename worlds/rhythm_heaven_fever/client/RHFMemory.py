@@ -4,9 +4,11 @@ from worlds.rhythm_heaven_fever.client.rhfAddresses import Address
 from worlds.rhythm_heaven_fever.client.RHFEnums import LevelCompletion
 
 class RHFMemoryEditor: # {
-	def __init__(self, slotnum):
+	def __init__(self,slotnum=0):					
 		self.addresses = Address(slotNum=slotnum)
 		self.last_status = {}
+
+		print(f"[RHF Memory] Choosing slot {slotnum}")
 
 
 	def read_bytes(self, address, size):
@@ -89,6 +91,14 @@ class RHFMemoryEditor: # {
 			memoryState.level_state[level]["ap_received"] = True
 			self.unlockLevel(level)
 
+	def getActiveSlot(self):
+		return self.read_u8(self.addresses.activeSlot)
+
+	def setActiveSlot(self, value):
+		print(f"Setting slot to {value}")
+		self.write_u8(self.addresses.activeSlot, value)
+		return
+
 	def getCurrentScene(self):
 		pointer = self.addresses.sceneTitlePointer
 		offsets = self.addresses.sceneTitlePointerOffsets
@@ -99,6 +109,12 @@ class RHFMemoryEditor: # {
 			return None
 
 		return scene_data.decode("ascii", errors="replace")
+
+	def getProfileType(self):
+		return self.read_u8(self.addresses.profileTypeAddr)
+
+	def setProfileType(self, value):
+		self.write_u8(self.addresses.profileTypeAddr, value)
 
 	def getLevelResult(self):
 		return self.read_u8(self.addresses.resultsScreenRankAwarded)

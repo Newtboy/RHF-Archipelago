@@ -46,7 +46,7 @@ def get_regions(world: RhythmHeavenFeverWorld):
 		enabled_ranks = []
 
 	# LEVELSANITY
-	if world.options.levelsanity.value:
+	if world.options.level_unlock_type.value:
 		for level_name in levels:
 			regions[level_name] = [level_name]
 
@@ -132,7 +132,7 @@ def create_regions(world: RhythmHeavenFeverWorld):
 	# CONNECTIONS
 
 	# LEVELSANITY
-	if world.options.levelsanity.value:
+	if world.options.level_unlock_type.value:
 
 		selected_levels = levels
 

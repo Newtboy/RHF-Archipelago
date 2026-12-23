@@ -49,6 +49,8 @@ class Address: # {
 		self.englishOrSpanishVoiceAddr = startAddr + 0x254
 
 		self.activeSlot = 0x9066a73c
+		self.perfectCampaignActive = 0x803201B8
+		self.currentPerfectLevel = startAddr + 0xA7
 		self.resultsScreenRankAwarded = 0x9060a1d5
 		self.sceneTitlePointer = 0x90000864
 		self.sceneTitlePointerOffsets = [0x00, 0x00, 0x00, 0x06]

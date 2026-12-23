@@ -24,7 +24,7 @@ def set_rules(world: "RhythmHeavenFeverWorld"):
 	]
 
 	# LEVELSANITY
-	if world.options.levelsanity.value:
+	if world.options.level_unlock_type.value:
 		selected_levels = data.levels
 
 		for index, level in enumerate(selected_levels):

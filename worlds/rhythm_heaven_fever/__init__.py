@@ -59,10 +59,11 @@ class RhythmHeavenFeverWorld(World):
             "Ranksanity": self.options.ranksanity.value,
             "Ranksanity Cap": self.options.ranksanity_max_cap.value,
             "Ranksanity Use Remixes": self.options.ranksanity_use_remixes.value,
-            "Levelsanity": self.options.levelsanity.value,
+            "Level Unlock Type": self.options.level_unlock_type.value,
             "Goal Criteria": self.options.goal_criteria.value,
             "Level Count": self.options.level_count.value,
-            "Album Count": self.options.album_count.value
+            "Album Count": self.options.album_count.value,
+            "Always Go for Perfect": self.options.always_perfect.value
         }
 
     def get_filler_item_name(self) -> str:
@@ -90,7 +91,7 @@ class RhythmHeavenFeverWorld(World):
         album = f"Remix {starting_album}"
         ignored_levels = [album + " Unlock"] + [str + " Unlock" for str in worlds.rhythm_heaven_fever.levels_dict["core"][album]]
         # Albums
-        if (not self.options.levelsanity.value): # {
+        if (not self.options.level_unlock_type.value): # {
             for item in ALBUM_ITEM_IDS:
                 if (item != f"Album {starting_album}"): # {
                     item_pool.append(self.create_item(item))
@@ -118,7 +119,7 @@ class RhythmHeavenFeverWorld(World):
             self.options.ranksanity.value = slot_data["Ranksanity"]
             self.options.ranksanity_max_cap.value = slot_data["Ranksanity Cap"]
             self.options.ranksanity_use_remixes.value = slot_data["Ranksanity Use Remixes"]
-            self.options.levelsanity.value = slot_data["Levelsanity"]
+            self.options.level_unlock_type.value = slot_data["Level Unlock Type"]
             self.options.goal_criteria.value = slot_data["Goal Criteria"]
             self.options.level_count.value = slot_data["Level Count"]
             self.options.album_count.value = slot_data["Album Count"]  

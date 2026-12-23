@@ -95,8 +95,18 @@ class RHFMemoryEditor: # {
 		return self.read_u8(self.addresses.activeSlot)
 
 	def setActiveSlot(self, value):
-		print(f"Setting slot to {value}")
 		self.write_u8(self.addresses.activeSlot, value)
+		return
+
+	def getCurrentPerfect(self):
+		return self.read_u8(self.addresses.currentPerfectLevel)
+		
+	def setCurrentPerfect(self, value):
+		self.write_u8(self.addresses.currentPerfectLevel, value)
+		return
+
+	def activatePerfectCampaign(self):
+		self.write_u8(self.addresses.perfectCampaignActive, 1)
 		return
 
 	def getCurrentScene(self):

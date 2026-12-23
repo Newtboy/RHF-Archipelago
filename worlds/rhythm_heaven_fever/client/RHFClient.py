@@ -99,7 +99,7 @@ class RHFClient(CommonClient.CommonContext):
 
 				# Listen for active slot on title screen
 				if self.active_slot == None:
-					if self.current_scene != "Titl" and self.current_scene != "Stra" and self.current_scene != "Navi": # Connected after loading
+					if self.current_scene != "Titl" and self.current_scene != "Stra": # Connected after loading
 						memory_slot = self.memory_editor.getActiveSlot()
 						self.memory_editor = RHFMemoryEditor(memory_slot)
 						self.active_slot = memory_slot

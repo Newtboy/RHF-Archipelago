@@ -118,7 +118,7 @@ class AlwaysPerfect(Toggle):
 
 class RandomStartingLevels(Toggle):
     """
-    Determines levels that are available for free. You will always have 5 levels accessible from the beginning.
+    Determines levels that are available for free.
 
     True: You will start with a random album (if Level Unlock Type is album) or random levels (if Level Unlock Type is individual)
     False: You will start with the first 5 levels unlocked (Hole in One to Remix 1)

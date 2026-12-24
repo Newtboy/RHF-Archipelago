@@ -1,16 +1,49 @@
+import dolphin_memory_engine as dme
+
 from ..data import levels_dict
+from .RHFEnums import Region
 
 class Address: # {
-	slot_starts = [
+	slot_starts_us = [
 		0x906692FC,
 		0x9066957C,
 		0x906697FC,
 		0x90669A7C
 	]
 
+	slot_starts_jp = [
+		0x9066A79C,
+		0x9066AA1C,
+		0x9066AC9C,
+		0x9066AF1C
+	]
+
+	slot_starts_eu = [
+		0x9066936C,
+		0x906695EC,
+		0x9066986C,
+		0x90669AEC
+	]
+
 	def __init__(self, slotNum=-1):
 		self.slot = slotNum
+		self.slot_starts = []
 		self.levels = []
+
+		self.regionIndicator = 0x80000003
+
+		self.region = int.from_bytes(dme.read_bytes(self.regionIndicator, 1), byteorder="big", signed=False)
+
+		match self.region:
+			case Region.US:
+				self.slot_starts = self.slot_starts_us
+				print("[RHF Memory] Detected US region")
+			case Region.JP:
+				self.slot_starts = self.slot_starts_jp
+				print("[RHF Memory] Detected JP region")
+			case _:
+				self.slot_starts = self.slot_starts_eu
+				print("[RHF Memory] Detected EU region")
 
 		for remix in levels_dict["core"]: # {
 			for level in levels_dict["core"][remix]: # {
@@ -48,10 +81,26 @@ class Address: # {
 		self.firstTimeInDualPlayAddr = startAddr + 0x253
 		self.englishOrSpanishVoiceAddr = startAddr + 0x254
 
-		self.activeSlot = 0x9066a73c
-		self.perfectCampaignActive = 0x803201B8
+		self.activeSlot = self.slot_starts[0] + 0x1440
+
+		match self.region:
+			case Region.US:		
+				self.perfectCampaignActive = 0x803201B8
+			case Region.JP:
+				self.perfectCampaignActive = 0x803276f8
+			case _:
+				self.perfectCampaignActive = 0x80321858
+
 		self.currentPerfectLevel = startAddr + 0xA7
-		self.resultsScreenRankAwarded = 0x9060a1d5
+
+		match self.region:
+			case Region.US:
+				self.resultsScreenRankAwarded = 0x9060a1d5
+			case Region.JP:
+				self.resultsScreenRankAwarded = 0x9060b775
+			case _:
+				self.resultsScreenRankAwarded = 0x9060a235
+		
 		self.sceneTitlePointer = 0x90000864
 		self.sceneTitlePointerOffsets = [0x00, 0x00, 0x00, 0x06]
 

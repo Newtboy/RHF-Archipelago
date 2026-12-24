@@ -353,7 +353,7 @@ class RHFClient(CommonClient.CommonContext):
 		super().on_package(cmd, args)
 
 	async def handle_received_item(self, item):
-		if self.game_memory is None:
+		if self.game_memory is None or self.active_slot is None:
 			return
 
 		if not self.levelUnlockType:

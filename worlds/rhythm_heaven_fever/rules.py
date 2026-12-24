@@ -30,10 +30,7 @@ def set_rules(world: "RhythmHeavenFeverWorld"):
 		for index, level in enumerate(selected_levels):
 			is_remix = level in data.levels_dict["core"]
 
-			if index < 5:
-				rule = True_()
-			else:
-				rule = Has(f"{level} Unlock")
+			rule = Has(f"{level} Unlock")
 
 			world.multiworld.get_location(
 				level, player
@@ -46,9 +43,6 @@ def set_rules(world: "RhythmHeavenFeverWorld"):
 	# ALBUM PROGRESSION
 	else:
 		for album_index, (remix, album_levels) in enumerate(selected_albums):
-			if album_index == 0:
-				continue
-
 			rule = HasAllCounts(
 				{f"Album {album_index + 1}": 1}
 			).resolve(world)

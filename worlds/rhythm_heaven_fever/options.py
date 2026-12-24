@@ -116,16 +116,47 @@ class AlwaysPerfect(Toggle):
     display_name = "Always Go for Perfect"
     default = Toggle.option_true  
 
+class RandomStartingLevels(Toggle):
+    """
+    Determines levels that are available for free. You will always have 5 levels accessible from the beginning.
+
+    True: You will start with a random album (if Level Unlock Type is album) or random levels (if Level Unlock Type is individual)
+    False: You will start with the first 5 levels unlocked (Hole in One to Remix 1)
+    """
+    display_name = "Random Starting Levels"
+    default = Toggle.option_false 
+
+class RandomAlbumCount(Range):
+    """
+    If Random Starting Level is enabled, the number of random albums to start with.
+    This setting is ignored if Random Starting Levels is off or if Level Unlock Mode is individual.
+    """       
+    display_name = "Random Album Count"
+    range_start = 1
+    range_end = 4
+    default = 1
+
+class RandomLevelCount(Range):
+    """
+    If Random Starting Level is enabled, the number of random levels to start with.
+    This setting is ignored if Random Starting Levels is off or if Level Unlock Mode is albums.
+    """    
+    display_name = "Random Level Count"
+    range_start = 1
+    range_end = 20
+    default = 5
 
 rhythm_heaven_fever_option_groups = [
     OptionGroup("Core", [
         RequiredRank, GoalCriteria, LevelCount, RemixCount, AlbumCount, IncludeEndless
     ]),
-    OptionGroup("Gameplay", [
-        LevelUnlockType, Ranksanity, RanksanityMaxCap, RanksanityUseRemixes, AlwaysPerfect
+    OptionGroup("Levels", [
+        LevelUnlockType, RandomStartingLevels, RandomAlbumCount, RandomLevelCount
+    ]),
+    OptionGroup("Sanities", [
+        Ranksanity, RanksanityMaxCap, RanksanityUseRemixes, AlwaysPerfect
     ])
 ]
-
 
 @dataclass
 class RhythmHeavenFeverOptions(PerGameCommonOptions):
@@ -136,6 +167,9 @@ class RhythmHeavenFeverOptions(PerGameCommonOptions):
     album_count: AlbumCount 
     include_endless: IncludeEndless 
     level_unlock_type: LevelUnlockType  
+    random_starting_levels: RandomStartingLevels
+    random_album_count: RandomAlbumCount
+    random_level_count: RandomLevelCount
     ranksanity: Ranksanity
     ranksanity_max_cap: RanksanityMaxCap
     ranksanity_use_remixes: RanksanityUseRemixes

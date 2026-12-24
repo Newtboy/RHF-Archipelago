@@ -130,9 +130,13 @@ class RHFMemoryEditor: # {
 		return self.read_u8(self.addresses.resultsScreenRankAwarded)
 
 	def getLastPlayedLevel(self):
-		"""Returns rough absolute level, should be 0 upon completing monkey watch"""
+		"""Returns rough absolute level, updates shortly after entering, Hole in One = 0"""
 		return (self.read_u8(self.addresses.lastPlayedLevelAddr) - 5)
 
+	def setLastPlayedLevel(self, value):
+		self.write_u8(self.addresses.lastPlayedLevelAddr, value + 5)
+		return
+	
 	def getLevelStatesFromGame(self) -> dict[str, LevelCompletion]:
 		levels: dict[str, LevelCompletion] = {}
 
@@ -169,6 +173,7 @@ class RHFMemoryEditor: # {
 	def show_all_cols(self):
 		self.write_u8(self.addresses.colCountAddr, 0x09)
 		self.write_u8(self.addresses.extraRowAddr, 0x01)
+		self.write_u8(self.addresses.firstTimeInCafeAddr, 0x00)
 
 
 class RHFMemory: # {

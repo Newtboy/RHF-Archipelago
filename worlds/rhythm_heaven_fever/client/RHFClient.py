@@ -55,17 +55,16 @@ class RHFClient(CommonClient.CommonContext):
 		await self.send_connect()
 
 	def initialize_level_access(self):
-		levels = worlds.rhythm_heaven_fever.levels
+		reached_start = False
 
-		# First five levels are always available.
-		for level in levels[:5]:
-			self.game_memory.level_state[level]["ap_received"] = True
-			self.memory_editor.unlockLevel(level)
-
-		# Remaining levels depend on received AP items.
-		for level in levels[5:]:
+		for i, level in enumerate(worlds.rhythm_heaven_fever.levels):
 			if self.game_memory.level_state[level]["ap_received"]:
 				self.memory_editor.unlockLevel(level)
+
+				# Set last played level, otherwise cursor gets loud and angry trying to hover a locked level when loading in from title screen
+				if not reached_start:
+					self.memory_editor.setLastPlayedLevel(i)
+					reached_start = True
 			else:
 				self.memory_editor.lockLevel(level)
 
@@ -131,10 +130,11 @@ class RHFClient(CommonClient.CommonContext):
 
 				# Set up Perfect campaign if required
 				if self.current_scene == "Prol" and self.setup_perfects == True:
-					try:
 						current_level = self.memory_editor.getLastPlayedLevel()
 
-						if current_level != self.current_perfect:
+						is_remix = True if (current_level + 1) % 5 == 0 else False
+
+						if current_level != self.current_perfect and ((is_remix and self.ranksanityRemixes) or not is_remix):
 							previous_rank = self.game_memory.level_state[worlds.rhythm_heaven_fever.levels[current_level]]["highest_rank"]
 
 							if previous_rank < LevelCompletion.PERFECT:
@@ -142,8 +142,6 @@ class RHFClient(CommonClient.CommonContext):
 								self.memory_editor.setCurrentPerfect(current_level + 5)
 
 							self.current_perfect = current_level
-					except Exception as e:
-						print(f"{e}")
 
 				# Handle results screen
 				if self.current_scene == "Perf":

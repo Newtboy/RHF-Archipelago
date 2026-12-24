@@ -145,11 +145,9 @@ def create_regions(world: RhythmHeavenFeverWorld):
 				level_name
 			)
 
-			# First five levels are free.
-			if level_index >= 5:
-				entrance.access_rule = lambda state, name=level_name: (
-					state.has(f"{name} Unlock", player)
-				)
+			entrance.access_rule = lambda state, name=level_name: (
+				state.has(f"{name} Unlock", player)
+			)
 
 	# NORMAL ALBUM MODE
 	else:
@@ -165,11 +163,9 @@ def create_regions(world: RhythmHeavenFeverWorld):
 				album_name
 			)
 
-			# First album is free.
-			if album_index >= 1:
-				entrance.access_rule = lambda state, name=album_name: (
-					state.has(name, player)
-				)
+			entrance.access_rule = lambda state, name=album_name: (
+				state.has(name, player)
+			)
 
 	# ASSIGN LOCATIONS TO REGIONS
 

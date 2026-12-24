@@ -17,7 +17,7 @@ class RhythmHeavenFeverItem(Item):
 # Albums
 ALBUM_ITEM_IDS = {
     f"Album {i + 1}": BASE_ID + i
-    for i in range(1, 10)
+    for i in range(10)
 }
 
 # Individual Levels

@@ -101,7 +101,7 @@ class RHFClient(CommonClient.CommonContext):
 
 				# Listen for active slot on title screen
 				if self.active_slot == None:
-					if self.current_scene != "Titl" and self.current_scene != "Stra": # Connected after loading
+					if self.current_scene != None and self.current_scene != "Titl" and self.current_scene != "Stra": # Connected after loading
 						memory_slot = self.memory_editor.getActiveSlot()
 						self.memory_editor = RHFMemoryEditor(memory_slot)
 						self.active_slot = memory_slot
@@ -174,6 +174,8 @@ class RHFClient(CommonClient.CommonContext):
 		if self.goal_sent:
 			return
 
+		required_rank = (LevelCompletion.OK if self.requiredRank == 0 else LevelCompletion.SUPERB)		
+
 		if self.goalCriteria <= 1:
 			if self.goalCriteria == 0: # Goal criteria is levels
 				goal_checks = worlds.rhythm_heaven_fever.levels
@@ -183,7 +185,7 @@ class RHFClient(CommonClient.CommonContext):
 				goal_checks = worlds.rhythm_heaven_fever.levels_dict["core"]
 				needed = self.remixCount
 
-			if sum(BASE_LEVEL_IDS[name] in self.checked_locations for name in goal_checks) >= needed:
+			if sum(self.game_memory.level_state[name]["highest_rank"] >= required_rank for name in goal_checks) >= needed:
 				self.goal_sent = True
 								
 
@@ -194,7 +196,7 @@ class RHFClient(CommonClient.CommonContext):
 			]
 			needed = self.albumCount
 
-			if sum(all(BASE_LEVEL_IDS[name] in self.checked_locations for name in album) for album in goal_checks) >= needed:
+			if sum(all(self.game_memory.level_state[name]["highest_rank"] >= required_rank for name in album) for album in goal_checks) >= needed:
 				self.goal_sent = True
 
 		if self.goal_sent:
@@ -353,15 +355,16 @@ class RHFClient(CommonClient.CommonContext):
 		super().on_package(cmd, args)
 
 	async def handle_received_item(self, item):
-		if self.game_memory is None or self.active_slot is None:
+		if self.game_memory is None:
 			return
 
 		if not self.levelUnlockType:
 			for name, item_id in worlds.rhythm_heaven_fever.ALBUM_ITEM_IDS.items():
 				if item.item == item_id:
 					album = int(name.removeprefix("Album "))
-					
-					self.memory_editor.unlockAlbum(album, self.game_memory)
+
+					if self.active_slot != None:
+						self.memory_editor.unlockAlbum(album, self.game_memory)
 					
 					return
 		else:
@@ -371,7 +374,8 @@ class RHFClient(CommonClient.CommonContext):
 
 					self.game_memory.level_state[level_name]["ap_received"] = True
 
-					self.memory_editor.unlockLevel(level_name)
+					if self.active_slot != None:
+						self.memory_editor.unlockLevel(level_name)
 
 					return
 				# }

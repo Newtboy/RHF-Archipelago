@@ -129,19 +129,22 @@ class RHFClient(CommonClient.CommonContext):
 						continue
 
 				# Set up Perfect campaign if required
-				if self.current_scene == "Prol" and self.setup_perfects == True:
-						current_level = self.memory_editor.getLastPlayedLevel()
+				if self.setup_perfects == True:
+					if self.current_scene == "Prol":
+							current_level = self.memory_editor.getLastPlayedLevel()
 
-						is_remix = True if (current_level + 1) % 5 == 0 else False
+							is_remix = True if (current_level + 1) % 5 == 0 else False
 
-						if current_level != self.current_perfect and ((is_remix and self.ranksanityRemixes) or not is_remix):
-							previous_rank = self.game_memory.level_state[worlds.rhythm_heaven_fever.levels[current_level]]["highest_rank"]
+							if current_level != self.current_perfect and ((is_remix and self.ranksanityRemixes) or not is_remix):
+								previous_rank = self.game_memory.level_state[worlds.rhythm_heaven_fever.levels[current_level]]["highest_rank"]
 
-							if previous_rank < LevelCompletion.PERFECT:
-								self.memory_editor.activatePerfectCampaign()
-								self.memory_editor.setCurrentPerfect(current_level + 5)
+								if previous_rank < LevelCompletion.PERFECT:
+									self.memory_editor.activatePerfectCampaign()
+									self.memory_editor.setCurrentPerfect(current_level + 5)
 
-							self.current_perfect = current_level
+								self.current_perfect = current_level
+					elif self.current_scene == "Game":
+						self.current_perfect = None
 
 				# Handle results screen
 				if self.current_scene == "Perf":

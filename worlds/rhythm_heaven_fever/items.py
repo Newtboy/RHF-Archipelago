@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from BaseClasses import Item, ItemClassification
 
-from .data import levels, levels_dict, BOOK, MUSIC
+from .data import levels, levels_dict, BOOK, MUSIC, FILLER1, FILLER2, FILLER3, FILLER4, FILLER5, FILLER6, FILLER7, FILLER8, FILLER9, FILLER0
 
 
 GAME_NAME = "Rhythm Heaven Fever"
@@ -45,9 +45,22 @@ EXTRA_ITEM_IDS = {
 }
 
 # Junk
-JUNK_ITEM_IDS = {
+CAFE_ITEM_IDS = {
     f"Random {MUSIC}": BASE_ID + 500,
-    f"Random {BOOK}": BASE_ID + 501
+    f"Random {BOOK}": BASE_ID + 501    
+}
+
+JUNK_ITEM_IDS = {
+    f"{FILLER1}": BASE_ID + 502,
+    f"{FILLER2}": BASE_ID + 503,
+    f"{FILLER3}": BASE_ID + 504,
+    f"{FILLER4}": BASE_ID + 505,
+    f"{FILLER5}": BASE_ID + 506,
+    f"{FILLER6}": BASE_ID + 507,
+    f"{FILLER7}": BASE_ID + 508,
+    f"{FILLER8}": BASE_ID + 509,
+    f"{FILLER9}": BASE_ID + 510,
+    f"{FILLER0}": BASE_ID + 511,
 }
 
 ALL_ITEM_TABLE = {
@@ -56,6 +69,7 @@ ALL_ITEM_TABLE = {
     **TOY_ITEM_IDS,
     **ENDLESS_ITEM_IDS,
     **EXTRA_ITEM_IDS,
+    **CAFE_ITEM_IDS,
     **JUNK_ITEM_IDS
 }
 
@@ -67,4 +81,5 @@ TOY_ITEM_CLASSIFICATION = ItemClassification.filler
 ENDLESS_ITEM_CLASSIFICATION = ItemClassification.filler
 EXTRA_ITEM_CLASSIFICATION = ItemClassification.filler
 
+CAFE_ITEM_CLASSIFICATION = ItemClassification.filler
 JUNK_ITEM_CLASSIFICATION = ItemClassification.filler

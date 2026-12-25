@@ -25,6 +25,13 @@ class Address: # {
 		0x90669AEC
 	]
 
+	slot_starts_kr = [
+		0x9066119C,
+		0x9066141C,
+		0x9066169C,
+		0x9066191C
+	]
+
 	def __init__(self, slotNum=-1):
 		self.slot = slotNum
 		self.slot_starts = []
@@ -41,9 +48,12 @@ class Address: # {
 			case Region.JP:
 				self.slot_starts = self.slot_starts_jp
 				print("[RHF Memory] Detected JP region")
-			case _:
+			case Region.EU:
 				self.slot_starts = self.slot_starts_eu
 				print("[RHF Memory] Detected EU region")
+			case Region.KR:
+				self.slot_starts = self.slot_starts_kr
+				print("[RHF Memory] Detected KR region")				
 
 		for remix in levels_dict["core"]: # {
 			for level in levels_dict["core"][remix]: # {
@@ -83,23 +93,25 @@ class Address: # {
 
 		self.activeSlot = self.slot_starts[0] + 0x1440
 
+		self.currentPerfectLevel = startAddr + 0xA7	
+
 		match self.region:
 			case Region.US:		
 				self.perfectCampaignActive = 0x803201B8
+				self.resultsScreenRankAwarded = 0x9060a1d5
+				self.currentFlow = 0x80320414
 			case Region.JP:
 				self.perfectCampaignActive = 0x803276f8
-			case _:
-				self.perfectCampaignActive = 0x80321858
-
-		self.currentPerfectLevel = startAddr + 0xA7
-
-		match self.region:
-			case Region.US:
-				self.resultsScreenRankAwarded = 0x9060a1d5
-			case Region.JP:
 				self.resultsScreenRankAwarded = 0x9060b775
+				self.currentFlow = 0x80327954
+			case Region.EU:
+				self.perfectCampaignActive = 0x80321858
+				self.resultsScreenRankAwarded = 0x9060a235	
+				self.currentFlow = 0x80321ab4		
 			case _:
-				self.resultsScreenRankAwarded = 0x9060a235
+				self.perfectCampaignActive = 0x8031C018
+				self.resultsScreenRankAwarded = 0x90602075
+				self.currentFLow = 0x8031C277		
 		
 		self.sceneTitlePointer = 0x90000864
 		self.sceneTitlePointerOffsets = [0x00, 0x00, 0x00, 0x06]

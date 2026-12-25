@@ -362,8 +362,14 @@ class RHFClient(CommonClient.CommonContext):
 			for name, item_id in worlds.rhythm_heaven_fever.ALBUM_ITEM_IDS.items():
 				if item.item == item_id:
 					album = int(name.removeprefix("Album "))
+					
+					if self.active_slot == None: # For album precollects and albums received before loading a slot, we want to mark as received but not edit slot memory
+						album_start = 5 * (album - 1)
 
-					if self.active_slot != None:
+						for level_name in worlds.rhythm_heaven_fever.levels[album_start:album_start + 5]:
+							self.game_memory.level_state[level_name]["ap_received"] = True					
+
+					else:
 						self.memory_editor.unlockAlbum(album, self.game_memory)
 					
 					return

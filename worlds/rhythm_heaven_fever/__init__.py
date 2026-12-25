@@ -8,6 +8,7 @@ from .items import *
 from .options import *
 from .regions import *
 from .rules import *
+from .data import BOOK, MUSIC
 
 class RhythmHeavenFeverWeb(WebWorld):
     theme = "partyTime"
@@ -99,8 +100,27 @@ class RhythmHeavenFeverWorld(World):
         total_locations = len(self.multiworld.get_unfilled_locations(self.player))
         remaining = total_locations - len(item_pool)
 
-        for _ in range(remaining):
-            item_pool.append(self.create_item(self.get_filler_item_name()))
+        if remaining >= 62: # Put in all the books and some/all of the music, then fill any left with flow items
+            cafe_items = min(remaining, 119)
+
+            for i in range(cafe_items):
+                if i <= 30:
+                    item_pool.append(self.create_item(f"Random {BOOK}"))
+                else:
+                    item_pool.append(self.create_item(f"Random {MUSIC}"))
+
+            remaining -= cafe_items
+
+            if remaining > 0:
+                for _ in range(remaining):
+                    item_pool.append(self.create_item(self.get_filler_item_name()))
+
+        elif remaining > 0: # Just fill what we can
+            for i in range(remaining):
+                if i % 2 == 0:
+                    item_pool.append(self.create_item(f"Random {BOOK}"))
+                else:
+                    item_pool.append(self.create_item(f"Random {MUSIC}"))
 
         self.multiworld.itempool += item_pool
 
@@ -129,9 +149,15 @@ class RhythmHeavenFeverWorld(World):
 
     def determine_start(self):
         if not self.options.level_unlock_type.value: # Level unlock is albums
-            return [f"Album {album_id}" for album_id in self.random.sample(range(1,11), self.options.random_album_count)]
+            if self.options.random_starting_levels:
+                return [f"Album {album_id}" for album_id in self.random.sample(range(1,11), self.options.random_album_count)]
+            else:
+                return ["Album 1"]
         else: # Level unlock is individual
-            return [f"{levels[level_id]} Unlock" for level_id in self.random.sample(range(50), self.options.random_level_count)]
+            if self.options.random_starting_levels:
+                return [f"{levels[level_id]} Unlock" for level_id in self.random.sample(range(50), self.options.random_level_count)]
+            else:
+                return [f"{levels[level_id]} Unlock" for level_id in range(1,6)]
 
     # The part that ACTUALLY creates locations
     def create_regions(self):

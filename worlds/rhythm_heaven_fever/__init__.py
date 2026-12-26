@@ -8,6 +8,7 @@ from .items import *
 from .options import *
 from .regions import *
 from .rules import *
+from .data import BOOK, MUSIC
 
 class RhythmHeavenFeverWeb(WebWorld):
     theme = "partyTime"
@@ -59,10 +60,12 @@ class RhythmHeavenFeverWorld(World):
             "Ranksanity": self.options.ranksanity.value,
             "Ranksanity Cap": self.options.ranksanity_max_cap.value,
             "Ranksanity Use Remixes": self.options.ranksanity_use_remixes.value,
-            "Levelsanity": self.options.levelsanity.value,
+            "Level Unlock Type": self.options.level_unlock_type.value,
             "Goal Criteria": self.options.goal_criteria.value,
             "Level Count": self.options.level_count.value,
-            "Album Count": self.options.album_count.value
+            "Album Count": self.options.album_count.value,
+            "Always Go for Perfect": self.options.always_perfect.value,
+            "Starting Items": self.starting_items
         }
 
     def get_filler_item_name(self) -> str:
@@ -86,42 +89,75 @@ class RhythmHeavenFeverWorld(World):
 
     def create_item_pool(self) -> None:
         item_pool = []
-        starting_album = 1
-        album = f"Remix {starting_album}"
-        ignored_levels = [album + " Unlock"] + [str + " Unlock" for str in worlds.rhythm_heaven_fever.levels_dict["core"][album]]
-        # Albums
-        if (not self.options.levelsanity.value): # {
-            for item in ALBUM_ITEM_IDS:
-                if (item != f"Album {starting_album}"): # {
-                    item_pool.append(self.create_item(item))
-        else:
-            for item in LEVEL_ITEM_IDS:
-                if (item not in ignored_levels): # {
-                    item_pool.append(self.create_item(item))
+
+        item_ids = LEVEL_ITEM_IDS if self.options.level_unlock_type.value else ALBUM_ITEM_IDS
+
+        for item in item_ids:
+            if (item not in self.starting_items): # {
+                item_pool.append(self.create_item(item))
 
         # Fill remaining locations with junk
         total_locations = len(self.multiworld.get_unfilled_locations(self.player))
         remaining = total_locations - len(item_pool)
 
-        for _ in range(remaining):
-            item_pool.append(self.create_item(self.get_filler_item_name()))
+        if remaining >= 62: # Put in all the books and some/all of the music, then fill any left with flow items
+            cafe_items = min(remaining, 119)
+
+            for i in range(cafe_items):
+                if i <= 30:
+                    item_pool.append(self.create_item(f"Random {BOOK}"))
+                else:
+                    item_pool.append(self.create_item(f"Random {MUSIC}"))
+
+            remaining -= cafe_items
+
+            if remaining > 0:
+                for _ in range(remaining):
+                    item_pool.append(self.create_item(self.get_filler_item_name()))
+
+        elif remaining > 0: # Just fill what we can
+            for i in range(remaining):
+                if i % 2 == 0:
+                    item_pool.append(self.create_item(f"Random {BOOK}"))
+                else:
+                    item_pool.append(self.create_item(f"Random {MUSIC}"))
 
         self.multiworld.itempool += item_pool
 
-    # Populates logic-based options for Universal Tracker
+    # Stuff to do at generation
     def generate_early(self):
-        if hasattr(self.multiworld, "re_gen_passthrough") and self.game in self.multiworld.re_gen_passthrough:
-            slot_data = self.multiworld.re_gen_passthrough[self.game]
+        passthrough = getattr(self.multiworld, "re_gen_passthrough", {})
+
+        if self.game in passthrough: # UT stuff
+            slot_data = passthrough[self.game]
             self.options.required_rank.value = slot_data["Required Rank"]
             self.options.include_endless.value = slot_data["Include Endless"]
             self.options.remix_count.value = slot_data["Remix Count"]
             self.options.ranksanity.value = slot_data["Ranksanity"]
             self.options.ranksanity_max_cap.value = slot_data["Ranksanity Cap"]
             self.options.ranksanity_use_remixes.value = slot_data["Ranksanity Use Remixes"]
-            self.options.levelsanity.value = slot_data["Levelsanity"]
+            self.options.level_unlock_type.value = slot_data["Level Unlock Type"]
             self.options.goal_criteria.value = slot_data["Goal Criteria"]
             self.options.level_count.value = slot_data["Level Count"]
             self.options.album_count.value = slot_data["Album Count"]  
+            self.starting_items = slot_data["Starting Items"]
+        else:
+            self.starting_items = self.determine_start()
+
+        for item_name in self.starting_items:
+            self.multiworld.push_precollected(self.create_item(item_name))
+
+    def determine_start(self):
+        if not self.options.level_unlock_type.value: # Level unlock is albums
+            if self.options.random_starting_levels:
+                return [f"Album {album_id}" for album_id in self.random.sample(range(1,11), self.options.random_album_count)]
+            else:
+                return ["Album 1"]
+        else: # Level unlock is individual
+            if self.options.random_starting_levels:
+                return [f"{levels[level_id]} Unlock" for level_id in self.random.sample(range(50), self.options.random_level_count)]
+            else:
+                return [f"{levels[level_id]} Unlock" for level_id in range(1,6)]
 
     # The part that ACTUALLY creates locations
     def create_regions(self):

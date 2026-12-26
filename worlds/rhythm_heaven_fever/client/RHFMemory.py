@@ -4,9 +4,11 @@ from worlds.rhythm_heaven_fever.client.rhfAddresses import Address
 from worlds.rhythm_heaven_fever.client.RHFEnums import LevelCompletion
 
 class RHFMemoryEditor: # {
-	def __init__(self, slotnum):
+	def __init__(self,slotnum=0):					
 		self.addresses = Address(slotNum=slotnum)
 		self.last_status = {}
+
+		print(f"[RHF Memory] Choosing slot {slotnum}")
 
 
 	def read_bytes(self, address, size):
@@ -34,7 +36,6 @@ class RHFMemoryEditor: # {
 			value.to_bytes(1, byteorder="big", signed=False)
 		)
 
-
 	def read_u64(self, address):
 		return int.from_bytes(
 			self.read_bytes(address, 8),
@@ -51,6 +52,7 @@ class RHFMemoryEditor: # {
 			address,
 			value.to_bytes(8, byteorder="big", signed=False)
 		)
+
 	def setLevelState(self, level:str, completion: LevelCompletion):
 		match completion: # {
 			case LevelCompletion.NOTRECEIVED: # {
@@ -89,10 +91,52 @@ class RHFMemoryEditor: # {
 			memoryState.level_state[level]["ap_received"] = True
 			self.unlockLevel(level)
 
+	def getActiveSlot(self):
+		return self.read_u8(self.addresses.activeSlot)
+
+	def setActiveSlot(self, value):
+		self.write_u8(self.addresses.activeSlot, value)
+		return
+
+	def getCurrentPerfect(self):
+		return self.read_u8(self.addresses.currentPerfectLevel)
+		
+	def setCurrentPerfect(self, value):
+		self.write_u8(self.addresses.currentPerfectLevel, value)
+		return
+
+	def activatePerfectCampaign(self):
+		self.write_u8(self.addresses.perfectCampaignActive, 1)
+		return
+
+	def getCurrentScene(self):
+		pointer = self.addresses.sceneTitlePointer
+		offsets = self.addresses.sceneTitlePointerOffsets
+
+		try:
+			scene_data = dme.read_bytes(dme.follow_pointers(pointer,offsets),4)
+		except:
+			return None
+
+		return scene_data.decode("ascii", errors="replace")
+
+	def getProfileType(self):
+		return self.read_u8(self.addresses.profileTypeAddr)
+
+	def setProfileType(self, value):
+		self.write_u8(self.addresses.profileTypeAddr, value)
+
+	def getLevelResult(self):
+		return self.read_u8(self.addresses.resultsScreenRankAwarded)
+
 	def getLastPlayedLevel(self):
-		"""Returns rough absolute level, should be 0 upon completing monkey watch"""
+		"""Returns rough absolute level, updates shortly after entering, Hole in One = 0"""
 		return (self.read_u8(self.addresses.lastPlayedLevelAddr) - 5)
 
+	def setLastPlayedLevel(self, value):
+		self.write_u8(self.addresses.lastPlayedLevelAddr, value + 5)
+		return
+	
 	def getLevelStatesFromGame(self) -> dict[str, LevelCompletion]:
 		levels: dict[str, LevelCompletion] = {}
 
@@ -128,6 +172,8 @@ class RHFMemoryEditor: # {
 
 	def show_all_cols(self):
 		self.write_u8(self.addresses.colCountAddr, 0x09)
+		self.write_u8(self.addresses.extraRowAddr, 0x01)
+		self.write_u8(self.addresses.firstTimeInCafeAddr, 0x00)
 
 
 class RHFMemory: # {

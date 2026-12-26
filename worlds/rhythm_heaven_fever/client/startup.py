@@ -24,19 +24,14 @@ CONFIG_FILE = CONFIG_DIR / "config.json"
 
 STEPS = [
     (
-        "Step 1 of 3",
+        "Step 1 of 2",
         "Open Rhythm Heaven Fever in Dolphin.",
     ),
     (
-        "Step 2 of 3",
-        "Load or create slot 2 data.\n\n"
-        "Do not start the game, unless this is a new file,\n"
-        "where you should continue once you see the 3 guys.",
-    ),
-    (
-        "Step 3 of 3",
-        "Launching Archipelago client.\n"
-        "Connect to the Archipelago room, then enter the save.",
+        "Step 2 of 2",
+        "Launch the Archipelago client.\n\n"
+        "Connect the client on the title screen menu BEFORE loading a file.\n"
+        "Once you select a file, this will be the file you always use for this multiworld.\n",
     ),
 ]
 
@@ -153,30 +148,14 @@ def main():
         font=("Segoe UI", 11),
     )
 
-    def validate_slot(value):
-        return value == "" or (
-            value.isdigit() and 1 <= int(value) <= 4
-        )
-
-    validate_command = root.register(validate_slot)
-
-    slot_entry.config(
-        validate="key",
-        validatecommand=(validate_command, "%P"),
-    )
-
     def update_step():
         title, text = STEPS[step_index]
 
         step_label.config(text=title)
         instruction.config(text=text)
 
-        if step_index == 1:
-            slot_label.pack(pady=(5, 0), before=next_button)
-            slot_entry.pack(pady=(5, 10), before=next_button)
-        else:
-            slot_label.pack_forget()
-            slot_entry.pack_forget()
+        slot_label.pack_forget()
+        slot_entry.pack_forget()
 
         if step_index == len(STEPS) - 1:
             next_button.config(text="Launch Client")
@@ -185,15 +164,6 @@ def main():
 
     def advance():
         nonlocal step_index, launch_client, slot
-
-        if step_index == 1:
-            value = slot_entry.get()
-
-            if not value or not 1 <= int(value) <= 4:
-                slot_entry.focus_set()
-                return
-
-            slot = int(value)
 
         if step_index < len(STEPS) - 1:
             step_index += 1
@@ -219,4 +189,4 @@ def main():
     if launch_client:
         from .RHFClient import run_client
 
-        run_client(slot=slot)
+        run_client()

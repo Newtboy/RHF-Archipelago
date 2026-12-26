@@ -37,8 +37,6 @@ class RanksanityUseRemixes(Toggle): # {
 class RanksanityMaxCap(Choice): # {
     """
     The highest level to add Ranksanity checks for. All ranks below this value are also included.
-
-    Note that Perfect requires the perfect opportunity to appear randomly and may add significant time.
     """
     display_name = "Ranksanity Cap"
     option_perfect = 3
@@ -108,28 +106,71 @@ class AlbumCount(Range):
     display_name = "Album Count"
     range_start = 5
     range_end = 10
-    default = 5    
+    default = 5
 
+class AlwaysPerfect(Toggle):
+    """
+    Makes 'Go for Perfect' campaign always active if you have set the Ranksanity cap to Perfect. This is HIGHLY RECOMMENDED if you have included Perfects.
+    This option is ignored unless Ranksanity is ON with the cap set to Perfect.
+    """  
+    display_name = "Always Go for Perfect"
+    default = Toggle.option_true  
+
+class RandomStartingLevels(Toggle):
+    """
+    Determines levels that are available for free.
+
+    True: You will start with a random album (if Level Unlock Type is album) or random levels (if Level Unlock Type is individual)
+    False: You will start with the first 5 levels unlocked (Hole in One to Remix 1)
+    """
+    display_name = "Random Starting Levels"
+    default = Toggle.option_false 
+
+class RandomAlbumCount(Range):
+    """
+    If Random Starting Level is enabled, the number of random albums to start with.
+    This setting is ignored if Random Starting Levels is off or if Level Unlock Mode is individual.
+    """       
+    display_name = "Random Album Count"
+    range_start = 1
+    range_end = 4
+    default = 1
+
+class RandomLevelCount(Range):
+    """
+    If Random Starting Level is enabled, the number of random levels to start with.
+    This setting is ignored if Random Starting Levels is off or if Level Unlock Mode is albums.
+    """    
+    display_name = "Random Level Count"
+    range_start = 1
+    range_end = 20
+    default = 5
 
 rhythm_heaven_fever_option_groups = [
     OptionGroup("Core", [
         RequiredRank, GoalCriteria, LevelCount, RemixCount, AlbumCount, IncludeEndless
     ]),
+    OptionGroup("Levels", [
+        LevelUnlockType, RandomStartingLevels, RandomAlbumCount, RandomLevelCount
+    ]),
     OptionGroup("Sanities", [
-        Ranksanity, RanksanityMaxCap, RanksanityUseRemixes, LevelUnlockType
+        Ranksanity, RanksanityMaxCap, RanksanityUseRemixes, AlwaysPerfect
     ])
 ]
-
 
 @dataclass
 class RhythmHeavenFeverOptions(PerGameCommonOptions):
     required_rank: RequiredRank
-    ranksanity: Ranksanity
-    ranksanity_max_cap: RanksanityMaxCap
-    ranksanity_use_remixes: RanksanityUseRemixes
-    levelsanity: LevelUnlockType
-    include_endless: IncludeEndless
     goal_criteria: GoalCriteria
     level_count: LevelCount
     remix_count: RemixCount
-    album_count: AlbumCount
+    album_count: AlbumCount 
+    include_endless: IncludeEndless 
+    level_unlock_type: LevelUnlockType  
+    random_starting_levels: RandomStartingLevels
+    random_album_count: RandomAlbumCount
+    random_level_count: RandomLevelCount
+    ranksanity: Ranksanity
+    ranksanity_max_cap: RanksanityMaxCap
+    ranksanity_use_remixes: RanksanityUseRemixes
+    always_perfect: AlwaysPerfect

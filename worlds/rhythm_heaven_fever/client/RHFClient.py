@@ -1,7 +1,5 @@
 import sys
 
-import kivy.properties
-
 import CommonClient
 import dolphin_memory_engine as dme
 
@@ -31,7 +29,7 @@ class RHFClient(CommonClient.CommonContext):
 		self.goal_sent = False
 		self.current_scene = None
 		self.awaiting_result = True
-		self.active_slot = None
+		self.active_slot = None		
 
 		self.sent_locations = set()
 
@@ -54,6 +52,14 @@ class RHFClient(CommonClient.CommonContext):
 		await self.get_username()
 		await self.send_connect()
 
+	def reset_session(self):
+		self.active_slot = None
+		self.slot_watcher_set = False
+		self.memory_editor = None
+		self.game_memory = RHFMemory(self)
+		self.current_scene = None
+		self.awaiting_result = True		
+
 	def initialize_level_access(self):
 		reached_start = False
 
@@ -73,20 +79,11 @@ class RHFClient(CommonClient.CommonContext):
 	async def game_watcher(self):
 		print("[RHF Watcher] Started.")
 
-		# Unlock the starting five levels.
-		# Existing completion ranks are preserved.
-		# self.initialize_level_access()
-
 		if self.game_memory == None:
 			self.game_memory = RHFMemory(self)
 
 		if self.memory_editor == None:
 			self.memory_editor = RHFMemoryEditor()
-
-		loaded_scene = self.memory_editor.getCurrentScene()
-
-		if self.active_slot == None and (loaded_scene == "Titl" or loaded_scene == "Stra"):
-			self.memory_editor.setActiveSlot(0x04) # We're on title screen, set to unreachable slot so we always know when one is selected
 
 		self.setup_perfects = True if self.alwaysPerfect == True and self.ranksanityCap == 3 else False
 		self.current_perfect = None
@@ -97,18 +94,25 @@ class RHFClient(CommonClient.CommonContext):
 					raise ConnectionResetError("Dolphin disconnected.")
 				# }		
 
-				self.current_scene = self.memory_editor.getCurrentScene()
+				self.current_scene = self.memory_editor.getCurrentScene()	
 
-				# Listen for active slot on title screen
+				# Listen for active slot
 				if self.active_slot == None:
-					if self.current_scene != None and self.current_scene != "Titl" and self.current_scene != "Stra": # Connected after loading
+					if self.current_scene not in [None, "Titl", "Stra"]: # Connected after loading in
 						memory_slot = self.memory_editor.getActiveSlot()
 						self.memory_editor = RHFMemoryEditor(memory_slot)
 						self.active_slot = memory_slot
+						self.slot_watcher_set = True
 						self.memory_editor.show_all_cols()
 						self.initialize_level_access()
 
-					elif self.current_scene == "Titl":
+					else:
+						if not self.slot_watcher_set:
+							self.memory_editor.setActiveSlot(0x04) # Set to unreachable slot so we always know when one is selected	
+							self.slot_watcher_set = True
+							await asyncio.sleep(0.01)
+							continue
+
 						memory_slot = self.memory_editor.getActiveSlot()
 
 						if memory_slot < 4:
@@ -123,10 +127,6 @@ class RHFClient(CommonClient.CommonContext):
 						else:
 							await asyncio.sleep(0.01) # Want to grab a slot change as fast as possible before main menu loads
 							continue
-
-					else: # On the strap warning screen, we can snooze
-						await asyncio.sleep(1)
-						continue
 
 				# Set up Perfect campaign if required
 				if self.setup_perfects == True:
@@ -338,10 +338,13 @@ class RHFClient(CommonClient.CommonContext):
 			self.sent_locations.clear()
 			self.goal_sent = False				
 
-			if self.game_watcher_task is None:
-				self.game_watcher_task = asyncio.create_task(
-					self.game_watcher()
-				)
+			if self.game_watcher_task is not None:
+				self.game_watcher_task.cancel()
+
+			self.reset_session()
+			self.game_watcher_task = asyncio.create_task(
+				self.game_watcher()
+			)
 
 			RANKS = ["OK...", "Superb!", "Perfect!"]
 			self.ranks = RANKS[:self.ranksanityCap]

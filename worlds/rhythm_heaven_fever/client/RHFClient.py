@@ -108,10 +108,13 @@ class RHFClient(CommonClient.CommonContext):
 
 					else:
 						if not self.slot_watcher_set:
-							self.memory_editor.setActiveSlot(0x04) # Set to unreachable slot so we always know when one is selected	
-							self.slot_watcher_set = True
-							await asyncio.sleep(0.01)
-							continue
+							if self.memory_editor.getActiveSlot() != 4:
+								self.memory_editor.setActiveSlot(0x04) # Set to unreachable slot so we always know when one is selected	
+								await asyncio.sleep(0.01)
+								continue
+
+							else:
+								self.slot_watcher_set = True
 
 						memory_slot = self.memory_editor.getActiveSlot()
 

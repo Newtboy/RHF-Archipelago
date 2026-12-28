@@ -99,22 +99,22 @@ class Address: # {
 			case Region.US:		
 				self.perfectCampaignActive = 0x803201B8
 				self.resultsScreenRankAwarded = 0x9060a1d5
-				self.currentFlow = 0x80320414
 			case Region.JP:
 				self.perfectCampaignActive = 0x803276f8
 				self.resultsScreenRankAwarded = 0x9060b775
-				self.currentFlow = 0x80327954
 			case Region.EU:
 				self.perfectCampaignActive = 0x80321858
-				self.resultsScreenRankAwarded = 0x9060a235	
-				self.currentFlow = 0x80321ab4		
+				self.resultsScreenRankAwarded = 0x9060a235
 			case _:
 				self.perfectCampaignActive = 0x8031C018
 				self.resultsScreenRankAwarded = 0x90602075
-				self.currentFLow = 0x8031C277		
+
+		self.minigameActive = self.resultsScreenRankAwarded + 0x5EAD8
 		
 		self.sceneTitlePointer = 0x90000864
 		self.sceneTitlePointerOffsets = [0x00, 0x00, 0x00, 0x06]
+
+		self.bButtonFlag = 0x80002FFF
 
 	def set_slot(self, slotNum):
 		self.__init__(slotNum)

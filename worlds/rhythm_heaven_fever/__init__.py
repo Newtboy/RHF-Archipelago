@@ -65,6 +65,8 @@ class RhythmHeavenFeverWorld(World):
             "Level Count": self.options.level_count.value,
             "Album Count": self.options.album_count.value,
             "Always Go for Perfect": self.options.always_perfect.value,
+            "Lock B Button": self.options.lock_b_button.value,
+            "B Button Logic": self.options.b_button_logic.value,
             "Starting Items": self.starting_items
         }
 
@@ -72,7 +74,7 @@ class RhythmHeavenFeverWorld(World):
         return self.random.choice(list(JUNK_ITEM_IDS))
 
     def create_item(self, name: str) -> Item:
-        if name in ALBUM_ITEM_IDS or name in LEVEL_ITEM_IDS:
+        if name in ALBUM_ITEM_IDS or name in LEVEL_ITEM_IDS or name in CONTROL_ITEM_IDS:
             classification = ItemClassification.progression
         else:
             classification = ItemClassification.filler
@@ -90,10 +92,16 @@ class RhythmHeavenFeverWorld(World):
     def create_item_pool(self) -> None:
         item_pool = []
 
+        # Level/Album Items
         item_ids = LEVEL_ITEM_IDS if self.options.level_unlock_type.value else ALBUM_ITEM_IDS
 
         for item in item_ids:
             if (item not in self.starting_items): # {
+                item_pool.append(self.create_item(item))
+
+        # Control Items
+        if self.options.lock_b_button.value:
+            for item in CONTROL_ITEM_IDS:
                 item_pool.append(self.create_item(item))
 
         # Fill remaining locations with junk
@@ -140,6 +148,8 @@ class RhythmHeavenFeverWorld(World):
             self.options.goal_criteria.value = slot_data["Goal Criteria"]
             self.options.level_count.value = slot_data["Level Count"]
             self.options.album_count.value = slot_data["Album Count"]  
+            self.options.lock_b_button.value = slot_data["Lock B Button"]
+            self.options.b_button_logic.value = slot_data["B Button Logic"]
             self.starting_items = slot_data["Starting Items"]
         else:
             self.starting_items = self.determine_start()
@@ -155,9 +165,31 @@ class RhythmHeavenFeverWorld(World):
                 return ["Album 1"]
         else: # Level unlock is individual
             if self.options.random_starting_levels:
-                return [f"{levels[level_id]} Unlock" for level_id in self.random.sample(range(50), self.options.random_level_count)]
+                if self.options.lock_b_button:
+                    # Need to guarantee at least one starting level has checks that don't require B button
+                    start = []
+                    pool = levels.copy()
+                    exclusions = b_button_exclude_loose.copy()
+
+                    if self.options.required_rank == self.options.required_rank.option_superb or self.options.b_button_logic == self.options.b_button_logic.option_strict:
+                        exclusions.extend(b_button_exclude_strict)
+
+                    guaranteed_level = self.random.choice([level for level in pool if level not in exclusions])
+
+                    start.append(f"{guaranteed_level} Unlock")
+                    pool.remove(guaranteed_level)
+
+                    if self.options.random_level_count > 1:
+                        for level_id in self.random.sample(range(49), self.options.random_level_count - 1):
+                            start.append(f"{pool[level_id]} Unlock")
+
+                    print(start)
+
+                    return start
+                else:
+                    return [f"{levels[level_id]} Unlock" for level_id in self.random.sample(range(50), self.options.random_level_count)]
             else:
-                return [f"{levels[level_id]} Unlock" for level_id in range(1,6)]
+                return [f"{levels[level_id]} Unlock" for level_id in range(5)]
 
     # The part that ACTUALLY creates locations
     def create_regions(self):

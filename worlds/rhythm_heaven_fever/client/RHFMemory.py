@@ -136,6 +136,13 @@ class RHFMemoryEditor: # {
 	def setLastPlayedLevel(self, value):
 		self.write_u8(self.addresses.lastPlayedLevelAddr, value + 5)
 		return
+
+	def getMinigameActive(self):
+		return (self.read_u8(self.addresses.minigameActive))
+
+	def setBButtonFlag(self, value):
+		self.write_u8(self.addresses.bButtonFlag, value)
+		return
 	
 	def getLevelStatesFromGame(self) -> dict[str, LevelCompletion]:
 		levels: dict[str, LevelCompletion] = {}

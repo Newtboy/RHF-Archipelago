@@ -13,6 +13,12 @@ from worlds.rhythm_heaven_fever.locations import (
 	BASE_LEVEL_IDS,
 	RANKSANITY_LOCATION_IDS
 )
+from worlds.rhythm_heaven_fever.items import (
+	CONTROL_ITEM_IDS
+)
+from worlds.rhythm_heaven_fever.data import (
+	BBUTTON
+)
 
 
 class RHFClient(CommonClient.CommonContext):
@@ -97,68 +103,26 @@ class RHFClient(CommonClient.CommonContext):
 				self.current_scene = self.memory_editor.getCurrentScene()	
 
 				# Listen for active slot
+				await self.listen_for_slot()
+
 				if self.active_slot == None:
-					if self.current_scene not in [None, "Titl", "Stra"]: # Connected after loading in
-						memory_slot = self.memory_editor.getActiveSlot()
-						self.memory_editor = RHFMemoryEditor(memory_slot)
-						self.active_slot = memory_slot
-						self.slot_watcher_set = True
-						self.memory_editor.show_all_cols()
-						self.initialize_level_access()
-
-					else:
-						if not self.slot_watcher_set:
-							if self.memory_editor.getActiveSlot() != 4:
-								self.memory_editor.setActiveSlot(0x04) # Set to unreachable slot so we always know when one is selected	
-								await asyncio.sleep(0.01)
-								continue
-
-							else:
-								self.slot_watcher_set = True
-
-						memory_slot = self.memory_editor.getActiveSlot()
-
-						if memory_slot < 4:
-							if memory_slot != 0:
-								self.memory_editor = RHFMemoryEditor(memory_slot)
-							
-							self.active_slot = memory_slot
-
-							self.memory_editor.setProfileType(1) # Skip rhythm test
-							self.memory_editor.show_all_cols()
-							self.initialize_level_access()
-						else:
-							await asyncio.sleep(0.01) # Want to grab a slot change as fast as possible before main menu loads
-							continue
+					await asyncio.sleep(0.01)
+					continue
 
 				# Set up Perfect campaign if required
-				if self.setup_perfects == True:
-					if self.current_scene == "Prol":
-							current_level = self.memory_editor.getLastPlayedLevel()
+				await self.perfect_campaign()
 
-							is_remix = True if (current_level + 1) % 5 == 0 else False
-
-							if current_level != self.current_perfect and ((is_remix and self.ranksanityRemixes) or not is_remix):
-								previous_rank = self.game_memory.level_state[worlds.rhythm_heaven_fever.levels[current_level]]["highest_rank"]
-
-								if previous_rank < LevelCompletion.PERFECT:
-									self.memory_editor.activatePerfectCampaign()
-									self.memory_editor.setCurrentPerfect(current_level + 5)
-
-								self.current_perfect = current_level
-					elif self.current_scene == "Game":
-						self.current_perfect = None
+				# Set B Button Flag
+				await self.b_button_flag()
 
 				# Handle results screen
-				if self.current_scene == "Perf":
-					await self.send_perfect()
-				elif self.current_scene == "Grad" and self.awaiting_result == True:
-					await self.handle_result()
+				await self.results_screen()
+
+				if self.current_scene == "Grad" and self.awaiting_result == True:
 					await asyncio.sleep(0.1)
 					continue
-				elif self.current_scene != "Grad":
-					self.awaiting_result = True
-				
+
+				# General checks
 				await self.check_levels()
 				await self.check_winCon()
 				await self.lock_levels()
@@ -172,6 +136,69 @@ class RHFClient(CommonClient.CommonContext):
 				import traceback
 				traceback.print_exc()
 				sys.exit()
+
+	async def listen_for_slot(self):	
+		if self.active_slot == None:						
+			if self.current_scene not in [None, "Titl", "Stra"]: # Connected after loading in
+				memory_slot = self.memory_editor.getActiveSlot()
+				self.memory_editor = RHFMemoryEditor(memory_slot)
+				self.active_slot = memory_slot
+				self.slot_watcher_set = True
+				self.memory_editor.show_all_cols()
+				self.initialize_level_access()
+
+			else:
+				if not self.slot_watcher_set:
+					if self.memory_editor.getActiveSlot() != 4:
+						self.memory_editor.setActiveSlot(0x04) # Set to unreachable slot so we always know when one is selected
+
+					else:
+						self.slot_watcher_set = True
+
+				memory_slot = self.memory_editor.getActiveSlot()
+
+				if memory_slot < 4:
+					if memory_slot != 0:
+						self.memory_editor = RHFMemoryEditor(memory_slot)
+					
+					self.active_slot = memory_slot
+
+					self.memory_editor.setProfileType(1) # Skip rhythm test
+					self.memory_editor.show_all_cols()
+					self.initialize_level_access()	
+
+	async def perfect_campaign(self):
+		if self.setup_perfects == True:
+			if self.current_scene == "Prol":
+				current_level = self.memory_editor.getLastPlayedLevel()
+
+				is_remix = True if (current_level + 1) % 5 == 0 else False
+
+				if current_level != self.current_perfect and ((is_remix and self.ranksanityRemixes) or not is_remix):
+					previous_rank = self.game_memory.level_state[worlds.rhythm_heaven_fever.levels[current_level]]["highest_rank"]
+
+					if previous_rank < LevelCompletion.PERFECT:
+						self.memory_editor.activatePerfectCampaign()
+						self.memory_editor.setCurrentPerfect(current_level + 5)
+
+					self.current_perfect = current_level
+			elif self.current_scene == "Game":
+				self.current_perfect = None	
+
+	async def results_screen(self):
+		if self.current_scene == "Perf":
+			await self.send_perfect()
+		elif self.current_scene == "Grad" and self.awaiting_result == True:
+			await self.handle_result()
+		elif self.current_scene != "Grad":
+			self.awaiting_result = True
+			
+	async def b_button_flag(self):
+		if self.lockBButton:
+			if not self.memory_editor.getMinigameActive():
+				self.memory_editor.setBButtonFlag(0)
+			elif not any(item.item == CONTROL_ITEM_IDS[BBUTTON] for item in self.items_received):
+				self.memory_editor.setBButtonFlag(1)						
 
 	async def check_winCon(self):
 		if self.goal_sent:
@@ -337,6 +364,8 @@ class RHFClient(CommonClient.CommonContext):
 			self.levelCount = args["slot_data"]["Level Count"]
 			self.albumCount = args["slot_data"]["Album Count"]
 			self.alwaysPerfect = args["slot_data"]["Always Go for Perfect"]
+			self.lockBButton = args["slot_data"]["Lock B Button"]
+			self.bButtonLogic = args["slot_data"]["B Button Logic"]
 
 			self.sent_locations.clear()
 			self.goal_sent = False				

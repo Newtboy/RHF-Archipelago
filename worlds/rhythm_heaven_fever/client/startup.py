@@ -2,9 +2,14 @@ import json
 import subprocess
 import tkinter as tk
 import psutil
+import io
+import pkgutil
 
 from pathlib import Path
 from tkinter import filedialog
+from PIL import Image, ImageDraw, ImageTk
+
+from .patcher import *
 
 
 # -------------------------------------------------------
@@ -25,15 +30,22 @@ CONFIG_FILE = CONFIG_DIR / "config.json"
 STEPS = [
     (
         "Step 1 of 2",
-        "Open Rhythm Heaven Fever in Dolphin.",
+        "Open Rhythm Heaven Fever in Dolphin.\n\n"
+        "If the game was already open AND you've never opened the client on this PC before, stop emulation and reboot the game before connecting to ensure our patch gets applied.\n\n"
+        "This patch doesn't affect normal gameplay and is fine to leave active."
     ),
     (
         "Step 2 of 2",
         "Launch the Archipelago client.\n\n"
-        "Connect the client on the title screen menu BEFORE loading a file.\n"
-        "Once you select a file, this will be the file you always use for this multiworld.\n",
+        "Connect the client on the title screen menu BEFORE loading a file.\n\n"
+        "Once you load a file, this will be the file you always use for this multiworld. Loading into a different file after reconnecting could be unpredictable and lead to unobtained locations being sent."
     ),
 ]
+
+WIDTH = 640
+HEIGHT = 360
+FOOTER_HEIGHT = 50
+PADDING = 20
 
 # Dolphin configuration
 
@@ -96,7 +108,21 @@ def dolphin_is_running():
 
     return False
 
+def load_background():
+    data = pkgutil.get_data(__package__, "assets/rhf_bg.jpg")
+    image = Image.open(io.BytesIO(data)).convert("RGBA")
+
+    overlay = Image.new("RGBA", image.size, (0, 0, 0, 0))
+    draw = ImageDraw.Draw(overlay)
+    top = HEIGHT - FOOTER_HEIGHT
+    draw.rectangle((0, top, WIDTH, HEIGHT), fill=(0, 0, 0, 192))
+
+    return Image.alpha_composite(image, overlay)
+
 def main():
+    # Install patches
+    install_patch()
+
     dolphin_path = get_dolphin_path()
 
     if dolphin_path is None:
@@ -106,56 +132,39 @@ def main():
         subprocess.Popen([str(dolphin_path)])
 
     root = tk.Tk()
-    root.title("Rhythm Heaven Fever — Startup")
-    root.geometry("480x350")
-    root.minsize(420, 350)
+    root.title("Rhythm Heaven Fever Archipelago Client - Startup")
+    root.geometry(f"{WIDTH}x{HEIGHT}")
+    root.resizable(False, False)
 
     step_index = 0
     launch_client = False
 
-    slot = None
+    canvas = tk.Canvas(root, width=WIDTH, height=HEIGHT, highlightthickness=0)
+    canvas.pack()
 
-    heading = tk.Label(
-        root,
-        text="Rhythm Heaven Fever",
-        font=("Segoe UI", 14, "bold"),
-        wraplength=440,
-    )
-    heading.pack(pady=(20, 10))
+    background = ImageTk.PhotoImage(load_background(), master=root)
+    canvas.create_image(0, 0, image=background, anchor="nw")
+    canvas.image = background
 
-    step_label = tk.Label(
-        root,
-        font=("Segoe UI", 10),
+    step_text = canvas.create_text(
+        PADDING, PADDING,
+        anchor="nw",
+        font=("Bahnschrift", 24, "bold"),
+        fill="white",
     )
-    step_label.pack(pady=5)
-
-    instruction = tk.Label(
-        root,
-        font=("Segoe UI", 11),
-        wraplength=440,
-        justify="center",
-    )
-    instruction.pack(pady=10, expand=True)
-    slot_label = tk.Label(
-        root,
-        text="Save Slot (1-4):",
-        font=("Segoe UI", 10),
-    )
-    slot_entry = tk.Entry(
-        root,
-        width=5,
-        justify="center",
-        font=("Segoe UI", 11),
+    instruction_text = canvas.create_text(
+        PADDING, PADDING + 60,
+        anchor="nw",
+        width=WIDTH - 2 * PADDING,
+        font=("Corbel", 14),
+        fill="white",
     )
 
     def update_step():
         title, text = STEPS[step_index]
 
-        step_label.config(text=title)
-        instruction.config(text=text)
-
-        slot_label.pack_forget()
-        slot_entry.pack_forget()
+        canvas.itemconfig(step_text, text=title)
+        canvas.itemconfig(instruction_text, text=text)
 
         if step_index == len(STEPS) - 1:
             next_button.config(text="Launch Client")
@@ -163,7 +172,7 @@ def main():
             next_button.config(text="Next")
 
     def advance():
-        nonlocal step_index, launch_client, slot
+        nonlocal step_index, launch_client
 
         if step_index < len(STEPS) - 1:
             step_index += 1
@@ -177,11 +186,15 @@ def main():
         root,
         text="Next",
         command=advance,
-        width=18,
+        width=14,
+        font=("Corbel",12)
     )
-    next_button.pack(pady=(0, 20))
 
-    root.protocol("WM_DELETE_WINDOW", root.destroy)
+    canvas.create_window(
+        WIDTH - PADDING, HEIGHT - FOOTER_HEIGHT // 2,
+        anchor="e",
+        window=next_button
+    )
 
     update_step()
     root.mainloop()

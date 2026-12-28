@@ -2,12 +2,11 @@ import json
 import subprocess
 import tkinter as tk
 import psutil
-import io
 import pkgutil
+import base64
 
 from pathlib import Path
 from tkinter import filedialog
-from PIL import Image, ImageDraw, ImageTk
 
 from .patcher import *
 
@@ -44,7 +43,6 @@ STEPS = [
 
 WIDTH = 640
 HEIGHT = 360
-FOOTER_HEIGHT = 50
 PADDING = 20
 
 # Dolphin configuration
@@ -108,17 +106,6 @@ def dolphin_is_running():
 
     return False
 
-def load_background():
-    data = pkgutil.get_data(__package__, "assets/rhf_bg.jpg")
-    image = Image.open(io.BytesIO(data)).convert("RGBA")
-
-    overlay = Image.new("RGBA", image.size, (0, 0, 0, 0))
-    draw = ImageDraw.Draw(overlay)
-    top = HEIGHT - FOOTER_HEIGHT
-    draw.rectangle((0, top, WIDTH, HEIGHT), fill=(0, 0, 0, 192))
-
-    return Image.alpha_composite(image, overlay)
-
 def main():
     # Install patches
     install_patch()
@@ -142,7 +129,8 @@ def main():
     canvas = tk.Canvas(root, width=WIDTH, height=HEIGHT, highlightthickness=0)
     canvas.pack()
 
-    background = ImageTk.PhotoImage(load_background(), master=root)
+    data = pkgutil.get_data(__package__, "assets/rhf_bg.png")
+    background = tk.PhotoImage(master=root, data=base64.b64encode(data))
     canvas.create_image(0, 0, image=background, anchor="nw")
     canvas.image = background
 
@@ -191,7 +179,7 @@ def main():
     )
 
     canvas.create_window(
-        WIDTH - PADDING, HEIGHT - FOOTER_HEIGHT // 2,
+        WIDTH - PADDING, HEIGHT - 25,
         anchor="e",
         window=next_button
     )

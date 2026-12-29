@@ -143,6 +143,9 @@ class RHFMemoryEditor: # {
 	def setBButtonFlag(self, value):
 		self.write_u8(self.addresses.bButtonFlag, value)
 		return
+
+	def getLevelState(self, levelName):
+		return self.read_u8(self.addresses.levelStatusDictToAddri[levelName])
 	
 	def getLevelStatesFromGame(self) -> dict[str, LevelCompletion]:
 		levels: dict[str, LevelCompletion] = {}

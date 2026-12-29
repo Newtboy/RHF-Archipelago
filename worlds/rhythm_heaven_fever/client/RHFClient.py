@@ -34,6 +34,7 @@ class RHFClient(CommonClient.CommonContext):
 
 		self.goal_sent = False
 		self.current_scene = None
+		self.prior_scene = None
 		self.awaiting_result = True
 		self.active_slot = None		
 
@@ -47,16 +48,35 @@ class RHFClient(CommonClient.CommonContext):
 	async def server_auth(self, password_requested=False):
 		await super().server_auth(password_requested)
 
-		if not dme.is_hooked():
-			dme.hook()
-
-		if not dme.is_hooked():
+		if not self.hook():
 			raise ConnectionResetError(
-				"Make sure Dolphin is running."
+				"Make sure Dolphin is running with Rhythm Heaven Fever loaded."
 			)
 
 		await self.get_username()
 		await self.send_connect()
+
+	async def connection_closed(self):
+		if self.game_watcher_task is not None:
+			self.game_watcher_task.cancel()
+			self.game_watcher_task = None
+		dme.un_hook()
+		self.reset_session()
+		await super().connection_closed()		
+
+	def hook(self):
+		dme.un_hook()
+		dme.hook()
+
+		if dme.is_hooked():
+			try:
+				if dme.read_bytes(0x80000000, 3) == b"SOM":
+					return True
+			except RuntimeError:
+				pass
+
+		dme.un_hook()
+		return False		
 
 	def reset_session(self):
 		self.active_slot = None
@@ -64,25 +84,67 @@ class RHFClient(CommonClient.CommonContext):
 		self.memory_editor = None
 		self.game_memory = RHFMemory(self)
 		self.current_scene = None
+		self.prior_scene = None
 		self.awaiting_result = True		
 
 	def initialize_level_access(self):
 		reached_start = False
 
+		received = {
+			self.item_names.lookup_in_game(network_item.item)
+			for network_item in self.items_received
+		}	
+
+		states = self.get_storage()		
+
 		for i, level in enumerate(worlds.rhythm_heaven_fever.levels):
-			if self.game_memory.level_state[level]["ap_received"]:
-				self.memory_editor.unlockLevel(level)
+			if self.memory_editor.getLevelState(level) == 0x00:
+				self.memory_editor.lockLevel(level)
+
+			if self.levelUnlockType:
+				check = f"{level} Unlock"
+			else:
+				check = f"Album {i // 5 + 1}"
+				
+			if check in received:
+				current_state = self.memory_editor.getLevelState(level)
+
+				if current_state < LevelCompletion.TRYAGAIN:
+					self.memory_editor.unlockLevel(level)
+
+				self.game_memory.level_state[level]["ap_received"] = True
+				if states[level]  >= current_state:
+					self.memory_editor.setLevelState(level, states[level])				
 
 				# Set last played level, otherwise cursor gets loud and angry trying to hover a locked level when loading in from title screen
 				if not reached_start:
 					self.memory_editor.setLastPlayedLevel(i)
 					reached_start = True
 			else:
-				self.memory_editor.lockLevel(level)
+				self.memory_editor.setLevelState(level, LevelCompletion.NOTRECEIVED)
 
 		print("[RHF] Level access initialized.")
 
-	async def game_watcher(self):
+	def get_storage(self):
+		return self.stored_data.get(f"rhf_{self.team}_{self.slot}")
+
+	async def update_storage(self, states: dict[str, LevelCompletion] = {}, init = False):
+		if init:
+			for level in worlds.rhythm_heaven_fever.levels:
+				states[level] = LevelCompletion.NOTRECEIVED
+
+		await self.send_msgs([{
+			"cmd": "Set",
+			"key": f"rhf_{self.team}_{self.slot}",
+			"default": {},
+			"want_reply": False,
+			"operations": [{
+				"operation": "update",
+           		"value": {level: int(state) for level, state in states.items()}
+			}]
+		}])
+
+	async def game_watcher(self):					
 		print("[RHF Watcher] Started.")
 
 		if self.game_memory == None:
@@ -96,11 +158,22 @@ class RHFClient(CommonClient.CommonContext):
 
 		while True:
 			try: # {
-				if not dme.is_hooked(): # {
+				if not dme.is_hooked() or dme.read_bytes(0x80000000, 3) != b"SOM":
 					raise ConnectionResetError("Dolphin disconnected.")
-				# }		
 
-				self.current_scene = self.memory_editor.getCurrentScene()	
+				# Set up storage
+				if f"rhf_{self.team}_{self.slot}" not in self.stored_data:
+					await asyncio.sleep(0.1)
+					continue
+
+				if self.get_storage() == None:
+					await self.update_storage(init = True)	
+
+				# Scene data
+				scene = self.memory_editor.getCurrentScene()
+
+				if self.current_scene != scene: self.prior_scene = self.current_scene
+				self.current_scene = scene
 
 				# Listen for active slot
 				await self.listen_for_slot()
@@ -129,18 +202,26 @@ class RHFClient(CommonClient.CommonContext):
 				# await self.check_other()
 				await asyncio.sleep(1)
 			# }
-			except ConnectionResetError: # {
+			except (ConnectionResetError, RuntimeError):
+				CommonClient.logger.error(
+					"Lost connection to the game."
+				)
 				dme.un_hook()
-				await asyncio.sleep(5)
+				self.game_watcher_task = None
+				await self.disconnect(allow_autoreconnect=True)
+				return
 			except Exception: # {
 				import traceback
 				traceback.print_exc()
 				sys.exit()
 
-	async def listen_for_slot(self):	
+	async def listen_for_slot(self):
+		if self.current_scene == None:
+			return
+		
 		if self.active_slot == None:						
-			if self.current_scene not in [None, "Titl", "Stra"]: # Connected after loading in
-				memory_slot = self.memory_editor.getActiveSlot()
+			if self.current_scene not in ["Titl", "Stra"]: # Connected after loading in
+				memory_slot = self.memory_editor.getActiveSlot()			
 				self.memory_editor = RHFMemoryEditor(memory_slot)
 				self.active_slot = memory_slot
 				self.slot_watcher_set = True
@@ -158,14 +239,16 @@ class RHFClient(CommonClient.CommonContext):
 				memory_slot = self.memory_editor.getActiveSlot()
 
 				if memory_slot < 4:
-					if memory_slot != 0:
-						self.memory_editor = RHFMemoryEditor(memory_slot)
-					
+					self.memory_editor = RHFMemoryEditor(memory_slot)					
 					self.active_slot = memory_slot
-
 					self.memory_editor.setProfileType(1) # Skip rhythm test
 					self.memory_editor.show_all_cols()
-					self.initialize_level_access()	
+					self.initialize_level_access()
+
+		elif self.current_scene == "Titl" and self.prior_scene != "Stra": # Returned to title from game
+			self.active_slot = None
+			self.slot_watcher_set = False
+			self.prior_scene = "Stra" # This is a bit hacky but it keeps a slightly longer load time from crashing, i.e. switching languages on EU
 
 	async def perfect_campaign(self):
 		if self.setup_perfects == True:
@@ -252,7 +335,7 @@ class RHFClient(CommonClient.CommonContext):
 		current_level_id = self.memory_editor.getLastPlayedLevel()
 		
 		if self.current_perfect == current_level_id: # Failed perfect, reset current perfect
-			self.current_perfect == None
+			self.current_perfect = None
 			self.memory_editor.setCurrentPerfect(0xFF)
 
 		result = self.memory_editor.getLevelResult()
@@ -288,6 +371,9 @@ class RHFClient(CommonClient.CommonContext):
 				self.game_memory.level_state[level]["highest_rank"] = achieved_rank
 			else:
 				achieved_rank = previous_rank
+
+			if achieved_rank > self.get_storage()[level]:
+				await self.update_storage({level: achieved_rank})
 
 			required_rank = (
 				LevelCompletion.OK
@@ -352,7 +438,7 @@ class RHFClient(CommonClient.CommonContext):
 				"Dolphin disconnected."
 			)
 
-		if cmd == "Connected":		
+		if cmd == "Connected":
 			self.ranksanity = args["slot_data"]["Ranksanity"]
 			self.ranksanityCap = args["slot_data"]["Ranksanity Cap"]
 			self.ranksanityRemixes = args["slot_data"]["Ranksanity Use Remixes"]
@@ -377,6 +463,8 @@ class RHFClient(CommonClient.CommonContext):
 			self.game_watcher_task = asyncio.create_task(
 				self.game_watcher()
 			)
+
+			self.set_notify(f"rhf_{self.team}_{self.slot}")
 
 			RANKS = ["OK...", "Superb!", "Perfect!"]
 			self.ranks = RANKS[:self.ranksanityCap]

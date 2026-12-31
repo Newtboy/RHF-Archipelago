@@ -36,13 +36,20 @@ class RHFMemoryEditor: # {
 			value.to_bytes(1, byteorder="big", signed=False)
 		)
 
+
+	def read_u32(self, address):
+		return int.from_bytes(
+			self.read_bytes(address, 4),
+			byteorder="big",
+			signed=False
+		)		
+
 	def read_u64(self, address):
 		return int.from_bytes(
 			self.read_bytes(address, 8),
 			byteorder="big",
 			signed=False
 		)
-
 
 	def write_u64(self, address, value):
 		if not 0 <= value <= 0xFFFFFFFFFFFFFFFF:
@@ -53,7 +60,7 @@ class RHFMemoryEditor: # {
 			value.to_bytes(8, byteorder="big", signed=False)
 		)
 
-	def setLevelState(self, level:str, completion: LevelCompletion):
+	def setLevelState(self, level:str, completion:int):
 		match completion: # {
 			case LevelCompletion.NOTRECEIVED: # {
 				val = 0x01
@@ -143,6 +150,14 @@ class RHFMemoryEditor: # {
 	def setBButtonFlag(self, value):
 		self.write_u8(self.addresses.bButtonFlag, value)
 		return
+
+	async def requestRefresh(self):
+		self.write_u8(self.addresses.refreshFlag, 1)
+		return
+
+	def checkPatchApplied(self):
+		patch_start = self.read_u32(self.addresses.patchStart)
+		return patch_start == 0x3D808000
 
 	def getLevelState(self, levelName):
 		return self.read_u8(self.addresses.levelStatusDictToAddri[levelName])

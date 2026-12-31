@@ -7,6 +7,14 @@ class LevelCompletion(enum.IntEnum):
     SUPERB = 3
     PERFECT = 4
 
+class LevelState(enum.IntEnum):
+     NOTSHOWN = 0
+     LOCKED = 1
+     UNCLEARED = 2
+     CLEAREDOK = 3
+     SUPERB = 4
+     PERFECT = 5   
+
 class Region(enum.IntEnum):
     US = 0x45
     JP = 0x4a

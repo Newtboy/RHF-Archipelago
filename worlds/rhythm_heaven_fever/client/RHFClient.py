@@ -4,7 +4,7 @@ import CommonClient
 import dolphin_memory_engine as dme
 
 import worlds.rhythm_heaven_fever
-from worlds.rhythm_heaven_fever.client.RHFEnums import LevelCompletion
+from worlds.rhythm_heaven_fever.client.RHFEnums import LevelCompletion, LevelState
 from worlds.rhythm_heaven_fever.client.RHFMemory import (
 	RHFMemoryEditor,
 	RHFMemory,
@@ -93,7 +93,7 @@ class RHFClient(CommonClient.CommonContext):
 		received = {
 			self.item_names.lookup_in_game(network_item.item)
 			for network_item in self.items_received
-		}	
+		}
 
 		states = self.get_storage()		
 
@@ -109,10 +109,12 @@ class RHFClient(CommonClient.CommonContext):
 			if check in received:
 				current_state = self.memory_editor.getLevelState(level)
 
-				if current_state < LevelCompletion.TRYAGAIN:
+				if current_state < LevelState.UNCLEARED:
 					self.memory_editor.unlockLevel(level)
+					current_state = LevelState.UNCLEARED
 
 				self.game_memory.level_state[level]["ap_received"] = True
+
 				if states[level]  >= current_state:
 					self.memory_editor.setLevelState(level, states[level])				
 
@@ -144,6 +146,15 @@ class RHFClient(CommonClient.CommonContext):
 			}]
 		}])
 
+	async def force_disconnect(self, message, color="orange", infoMessage=None):
+			self.ui.print_json([{"type": "color", "color": color, "text": message}])
+			if infoMessage != None:
+				CommonClient.logger.info(infoMessage)
+			dme.un_hook()
+			self.game_watcher_task = None
+			await self.disconnect()
+			return		
+
 	async def game_watcher(self):					
 		print("[RHF Watcher] Started.")
 
@@ -152,6 +163,12 @@ class RHFClient(CommonClient.CommonContext):
 
 		if self.memory_editor == None:
 			self.memory_editor = RHFMemoryEditor()
+
+		# Check that the patch was applied
+		if not self.memory_editor.checkPatchApplied():
+			message = "Archipelago patch not applied. Fully stop emulation and reload the game to continue."
+			infoMessage = "Disconnecting due to missing patch..."
+			await self.force_disconnect(message, infoMessage=infoMessage)
 
 		self.setup_perfects = True if self.alwaysPerfect == True and self.ranksanityCap == 3 else False
 		self.current_perfect = None
@@ -221,12 +238,16 @@ class RHFClient(CommonClient.CommonContext):
 		
 		if self.active_slot == None:						
 			if self.current_scene not in ["Titl", "Stra"]: # Connected after loading in
-				memory_slot = self.memory_editor.getActiveSlot()			
-				self.memory_editor = RHFMemoryEditor(memory_slot)
-				self.active_slot = memory_slot
-				self.slot_watcher_set = True
-				self.memory_editor.show_all_cols()
-				self.initialize_level_access()
+				message = "Connect the client at the title screen BEFORE you have loaded into a file."
+				infoMessage = "Disconnecting due to mid-game load..."
+				await self.force_disconnect(message, infoMessage=infoMessage)
+
+				# memory_slot = self.memory_editor.getActiveSlot()			
+				# self.memory_editor = RHFMemoryEditor(memory_slot)
+				# self.active_slot = memory_slot
+				# self.slot_watcher_set = True
+				# self.memory_editor.show_all_cols()
+				# self.initialize_level_access()
 
 			else:
 				if not self.slot_watcher_set:
@@ -494,6 +515,9 @@ class RHFClient(CommonClient.CommonContext):
 
 					else:
 						self.memory_editor.unlockAlbum(album, self.game_memory)
+						
+						if self.current_scene == "Game":
+							await self.memory_editor.requestRefresh()
 					
 					return
 		else:

@@ -30,6 +30,7 @@ STEPS = [
     (
         "Step 1 of 2",
         "Open Rhythm Heaven Fever in Dolphin.\n\n"
+        "All regions (US/JP/EU/KR) are fully supported.\n\n"
         "If the game was already open AND you've never opened the client on this PC before, stop emulation and reboot the game before connecting to ensure our patch gets applied.\n\n"
         "This patch doesn't affect normal gameplay and is fine to leave active."
     ),
@@ -37,7 +38,7 @@ STEPS = [
         "Step 2 of 2",
         "Launch the Archipelago client.\n\n"
         "Connect the client on the title screen menu BEFORE loading a file.\n\n"
-        "Once you load a file, this will be the file you always use for this multiworld. Loading into a different file after reconnecting could be unpredictable and lead to unobtained locations being sent."
+        "Always load into a fresh file OR a file previously used for this multiworld. Loading into a file with other data could lead to unobtained locations being sent."
     ),
 ]
 

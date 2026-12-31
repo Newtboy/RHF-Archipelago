@@ -1,16 +1,6 @@
 CAFE = "Cafe"
 MUSIC = "Music"
-BOOK = "Book"
-FILLER1 = "Pose for the Fans"
-FILLER2 = "Spider-free Candy"
-FILLER3 = "Just a Man"
-FILLER4 = "Random Monkey"
-FILLER5 = "Tiny Hamburger"
-FILLER6 = "High-speed Widget"
-FILLER7 = "Library Book"
-FILLER8 = "Pinwheel"
-FILLER9 = "Migrating Bird"
-FILLER0 = "Football"
+BOOK = "Reading Material"
 TOYS = "Rhythm Toys"
 CAR_TOY = "Toy Car"
 POLICE_TOY = "Police Call"
@@ -76,6 +66,19 @@ MICRO2 = "Micro-Row 2"
 PACKING2 = "Packing Pests 2"
 KARATE2 = "Karate Man 2"
 REMIX10 = "Remix 10"
+BBUTTON = "B Button"
+FILLERS = [
+    "Pose for the Fans",
+    "Spider-free Candy",
+    "Just a Man",
+    "Random Monkey",
+    "Tiny Hamburger",
+    "High-speed Widget",
+    "Bunch of Books",
+    "Pinwheel",
+    "Migrating Bird",
+    "Football",
+]
 
 levels_dict = {
     "toys": [

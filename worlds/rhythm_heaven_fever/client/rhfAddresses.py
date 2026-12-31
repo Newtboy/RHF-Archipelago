@@ -3,6 +3,14 @@ import dolphin_memory_engine as dme
 from ..data import levels_dict
 from .RHFEnums import Region
 
+"""
+For more information about addresses I've found this as a good resource:
+
+https://retroachievements.org/codenotes.php?g=34615
+
+You need to be logged in or else it shows nothing.
+"""
+
 class Address: # {
 	slot_starts_us = [
 		0x906692FC,
@@ -99,22 +107,24 @@ class Address: # {
 			case Region.US:		
 				self.perfectCampaignActive = 0x803201B8
 				self.resultsScreenRankAwarded = 0x9060a1d5
-				self.currentFlow = 0x80320414
 			case Region.JP:
 				self.perfectCampaignActive = 0x803276f8
 				self.resultsScreenRankAwarded = 0x9060b775
-				self.currentFlow = 0x80327954
 			case Region.EU:
 				self.perfectCampaignActive = 0x80321858
-				self.resultsScreenRankAwarded = 0x9060a235	
-				self.currentFlow = 0x80321ab4		
+				self.resultsScreenRankAwarded = 0x9060a235
 			case _:
 				self.perfectCampaignActive = 0x8031C018
 				self.resultsScreenRankAwarded = 0x90602075
-				self.currentFLow = 0x8031C277		
+
+		self.minigameActive = self.resultsScreenRankAwarded + 0x5EAD8
 		
 		self.sceneTitlePointer = 0x90000864
 		self.sceneTitlePointerOffsets = [0x00, 0x00, 0x00, 0x06]
+
+		self.patchStart = 0x80002F3C
+		self.bButtonFlag = 0x80002FFF
+		self.refreshFlag = 0x80002FFE
 
 	def set_slot(self, slotNum):
 		self.__init__(slotNum)

@@ -3,9 +3,45 @@ import typing
 from .locations import ALL_LOCATION_TABLE
 from rule_builder.rules import True_, Has, HasAllCounts
 
-from . import data
+from .data import levels, levels_dict, BBUTTON
+from .client.RHFEnums import LevelCompletion
+
 if (typing.TYPE_CHECKING): # {
 	from . import RhythmHeavenFeverWorld
+
+b_button_exclude_loose = [
+	"Screwbot Factory",
+	"Tambourine",
+	"Built to Scale",
+	"Remix 3",
+	"Ringside",
+	"Packing Pests",
+	"Samurai Slice",
+	"Remix 4",
+	"Flipper-Flop",
+	"Flock Step",
+	"Remix 5",
+	"Shrimp Shuffle",
+	"Karate Man",
+	"Remix 7",
+	"Samurai Slice 2",
+	"Working Dough 2",
+	"Built to Scale 2",
+	"Remix 8",
+	"Screwbot Factory 2",
+	"Remix 9",
+	"Packing Pests 2",
+	"Karate Man 2",
+	"Remix 10",
+]
+
+b_button_exclude_strict = [
+	"Remix 1",
+	"Remix 2",
+	"Working Dough",
+	"Cheer Readers",
+	"Cheer Readers 2"
+]	
 
 
 def set_rules(world: "RhythmHeavenFeverWorld"):
@@ -15,7 +51,7 @@ def set_rules(world: "RhythmHeavenFeverWorld"):
 	ranks = RANKS[:world.options.ranksanity_max_cap.value]
 
 	# SELECTED LEVELS
-	selected_albums = list(data.levels_dict["core"].items())
+	selected_albums = list(levels_dict["core"].items())
 
 	selected_levels = [
 		level
@@ -23,43 +59,59 @@ def set_rules(world: "RhythmHeavenFeverWorld"):
 		for level in [remix, *album_levels]
 	]
 
-	# LEVELSANITY
-	if world.options.level_unlock_type.value:
-		selected_levels = data.levels
+	selected_levels = levels
 
-		for index, level in enumerate(selected_levels):
-			is_remix = level in data.levels_dict["core"]
+	for i, level in enumerate(selected_levels):
+		# Base checks
+		is_remix = level in levels_dict["core"]
 
-			rule = Has(f"{level} Unlock")
+		if world.options.level_unlock_type:
+			access = Has(f"{level} Unlock")
+		else:
+			access = Has(f"Album {i // 5 + 1}")
 
-			world.multiworld.get_location(
-				level, player
-			).access_rule = rule.resolve(world)
+		if world.options.lock_b_button.value:
+			if level not in b_button_exclude_loose and level not in b_button_exclude_strict:
+				rule = access
+			elif level in b_button_exclude_loose or not world.options.b_button_logic or world.options.required_rank == world.options.required_rank.option_superb:
+				rule = access & Has(f"{BBUTTON}")
+			else:
+				rule = access					
+		else:
+			rule = access
 
-			if world.options.ranksanity.value and (not is_remix or world.options.ranksanity_use_remixes.value):
-				for rank in ranks:
-					world.multiworld.get_location(f"{level}: {rank}", player).access_rule = rule.resolve(world)
+		world.multiworld.get_location(level, player).access_rule = rule.resolve(world)
 
-	# ALBUM PROGRESSION
-	else:
-		for album_index, (remix, album_levels) in enumerate(selected_albums):
-			rule = HasAllCounts(
-				{f"Album {album_index + 1}": 1}
-			).resolve(world)
+		# Ranksanity
+		if world.options.ranksanity.value and (not is_remix or world.options.ranksanity_use_remixes.value):
+			for rank in ranks:
+				if world.options.lock_b_button.value:
+					if rank != "OK...":
+						if level not in b_button_exclude_loose and level not in b_button_exclude_strict:
+							rule = access
+						else:
+							rule = access & Has(f"{BBUTTON}")						
+					else:
+						if level not in b_button_exclude_loose and level not in b_button_exclude_strict:
+							rule = access
+						elif level in b_button_exclude_loose:
+							rule = access & Has(f"{BBUTTON}")
+						else:
+							if not world.options.b_button_logic:
+								rule = access & Has(f"{BBUTTON}")
+							else:
+								rule = access
 
-			for level in [remix, *album_levels]:
-				world.multiworld.get_location(
-					level, player
-			).access_rule = rule
+				world.multiworld.get_location(f"{level}: {rank}", player).access_rule = rule.resolve(world)
 
 	# GOAL
 	if world.options.goal_criteria <= 1:
 		if world.options.goal_criteria == 0: # Goal criteria is levels
-			goal_locations = data.levels.copy()
+			goal_locations = levels.copy()
 			needed = world.options.level_count.value
 
 		else: # Goal criteria is remixes
-			goal_locations = list(data.levels_dict["core"])
+			goal_locations = list(levels_dict["core"])
 			needed = world.options.remix_count.value
 
 		world.multiworld.completion_condition[player] = (
@@ -72,7 +124,7 @@ def set_rules(world: "RhythmHeavenFeverWorld"):
 	else: # Goal criteria is albums
 		goal_locations = [
 			[*album_levels, remix]
-			for remix, album_levels in data.levels_dict["core"].items()
+			for remix, album_levels in levels_dict["core"].items()
 		]
 		needed = world.options.album_count.value
 

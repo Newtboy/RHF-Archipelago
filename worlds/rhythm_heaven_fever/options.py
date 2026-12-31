@@ -142,13 +142,36 @@ class RandomLevelCount(Range):
     This setting is ignored if Random Starting Levels is off or if Level Unlock Mode is albums.
     """    
     display_name = "Random Level Count"
-    range_start = 1
+    range_start = 2
     range_end = 20
     default = 5
 
+class LockBButton(Toggle):
+    """
+    Determines whether or not to lock the B Button and add it as an item in the muiltiworld
+
+    True: B Button is locked during levels and unlocked with the B Button multiworld item
+    False: The B Button is always usable
+    """
+    display_name = "Lock B Button"
+    default = Toggle.option_false
+
+class BButtonLogic(Choice):
+    display_name = "B Button Logic"
+    """
+    Deteermins logic with regards to locking the B button. This option is ignored if Lock B Button is off.
+    
+    Strict: Any level that uses the B button for any inputs will not be in logic if the B button has not been received
+    Loose: Levels that us the B button that can achieve OKs have that rank included in logic.
+    """
+    display_name = "B Button Logic"
+    option_strict = 0
+    option_loose = 1
+    default = 0    
+
 rhythm_heaven_fever_option_groups = [
     OptionGroup("Core", [
-        RequiredRank, GoalCriteria, LevelCount, RemixCount, AlbumCount, IncludeEndless
+        RequiredRank, GoalCriteria, LevelCount, RemixCount, AlbumCount, IncludeEndless, LockBButton, BButtonLogic
     ]),
     OptionGroup("Levels", [
         LevelUnlockType, RandomStartingLevels, RandomAlbumCount, RandomLevelCount
@@ -166,6 +189,8 @@ class RhythmHeavenFeverOptions(PerGameCommonOptions):
     remix_count: RemixCount
     album_count: AlbumCount 
     include_endless: IncludeEndless 
+    lock_b_button: LockBButton
+    b_button_logic: BButtonLogic
     level_unlock_type: LevelUnlockType  
     random_starting_levels: RandomStartingLevels
     random_album_count: RandomAlbumCount

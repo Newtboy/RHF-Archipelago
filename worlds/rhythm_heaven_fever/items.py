@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from BaseClasses import Item, ItemClassification
 
-from .data import levels, levels_dict, BOOK, MUSIC, FILLER1, FILLER2, FILLER3, FILLER4, FILLER5, FILLER6, FILLER7, FILLER8, FILLER9, FILLER0
+from .data import levels, levels_dict, BOOK, MUSIC, FILLERS, BBUTTON
 
 
 GAME_NAME = "Rhythm Heaven Fever"
@@ -26,46 +26,43 @@ LEVEL_ITEM_IDS = {
     for i, level in enumerate(levels)
 }
 
+CONTROL_ITEM_IDS = {
+    f"{BBUTTON}": BASE_ID + 200
+}
+
 # Rhythm Toys (NYI)
 TOY_ITEM_IDS = {
-    f"{toy} Toy": BASE_ID + 200 + i
+    f"{toy} Toy": BASE_ID + 300 + i
     for i, toy in enumerate(levels_dict["toys"])
 }
 
 # Endless Games (NYI)
 ENDLESS_ITEM_IDS = {
-    f"Endless Game - {game}": BASE_ID + 300 + i
+    f"Endless Game - {game}": BASE_ID + 400 + i
     for i, game in enumerate(levels_dict["endless"])
 }
 
 # Extra Games (NYI)
 EXTRA_ITEM_IDS = {
-    f"Extra Game - {game}": BASE_ID + 400 + i
+    f"Extra Game - {game}": BASE_ID + 500 + i
     for i, game in enumerate(levels_dict["extra"])
 }
 
 # Junk
 CAFE_ITEM_IDS = {
-    f"Random {MUSIC}": BASE_ID + 500,
-    f"Random {BOOK}": BASE_ID + 501    
+    f"Random {MUSIC}": BASE_ID + 600,
+    f"Random {BOOK}": BASE_ID + 601    
 }
 
 JUNK_ITEM_IDS = {
-    f"{FILLER1}": BASE_ID + 502,
-    f"{FILLER2}": BASE_ID + 503,
-    f"{FILLER3}": BASE_ID + 504,
-    f"{FILLER4}": BASE_ID + 505,
-    f"{FILLER5}": BASE_ID + 506,
-    f"{FILLER6}": BASE_ID + 507,
-    f"{FILLER7}": BASE_ID + 508,
-    f"{FILLER8}": BASE_ID + 509,
-    f"{FILLER9}": BASE_ID + 510,
-    f"{FILLER0}": BASE_ID + 511,
+    name: item_id
+    for item_id, name in enumerate(FILLERS, start=BASE_ID + 602)
 }
 
 ALL_ITEM_TABLE = {
     **ALBUM_ITEM_IDS,
     **LEVEL_ITEM_IDS,
+    **CONTROL_ITEM_IDS,
     **TOY_ITEM_IDS,
     **ENDLESS_ITEM_IDS,
     **EXTRA_ITEM_IDS,
@@ -76,6 +73,7 @@ ALL_ITEM_TABLE = {
 # Item Classifications
 ALBUM_ITEM_CLASSIFICATION = ItemClassification.progression
 LEVEL_ITEM_CLASSIFICATION = ItemClassification.progression
+CONTROL_ITEM_CLASSIFICATION = ItemClassification.progression
 
 TOY_ITEM_CLASSIFICATION = ItemClassification.filler
 ENDLESS_ITEM_CLASSIFICATION = ItemClassification.filler

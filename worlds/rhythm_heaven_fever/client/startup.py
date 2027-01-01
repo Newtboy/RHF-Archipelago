@@ -4,6 +4,7 @@ import tkinter as tk
 import psutil
 import pkgutil
 import base64
+import sys
 
 from pathlib import Path
 from tkinter import filedialog
@@ -65,13 +66,18 @@ def get_dolphin_path():
     root = tk.Tk()
     root.withdraw()
 
-    selected = filedialog.askopenfilename(
-        title="Select Dolphin Emulator",
-        filetypes=[
+    if sys.platform == "win32":
+        filetypes = [
             ("Dolphin Emulator", "Dolphin.exe"),
             ("Executable files", "*.exe"),
             ("All files", "*.*"),
-        ],
+        ]
+    else:
+        filetypes = [("All files", "*")]    
+
+    selected = filedialog.askopenfilename(
+        title="Select Dolphin Emulator",
+        filetypes=filetypes,
         parent=root,
     )
 
@@ -108,13 +114,14 @@ def dolphin_is_running():
     return False
 
 def main():
-    # Install patches
-    install_patch()
 
     dolphin_path = get_dolphin_path()
 
     if dolphin_path is None:
         return
+
+    # Install patches
+    install_patch(dolphin_path)    
 
     if not dolphin_is_running():
         subprocess.Popen([str(dolphin_path)])

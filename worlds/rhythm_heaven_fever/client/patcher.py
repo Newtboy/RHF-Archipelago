@@ -1,6 +1,10 @@
 import os
+import ctypes
+import psutil
+import sys
 from pathlib import Path
 from .RHFEnums import Region
+from ctypes import wintypes
 
 game_ids = ["SOME01","SOMJ01","SOMP01","SOMK01"]
 patch_name = "$Archipelago"
@@ -166,7 +170,101 @@ Maybe useful notes for later (all addresses US):
 - If we ever want to have the option to include 2p games it likely uses a different menu object and we'll have to find that.
 """
 
-def install_patch():
+def get_config_path(dolphin_path):
+    # Check order: -u/-user argument (can only get this if dolphin is already running,this is probably pretty rare),
+    #   Windows: portable mode, UserConfigPath registry key, documents, appdata
+    #   Linux: flatpak install, portable mode, DOLPHIN_EMU_USERPATH environment variable, legacy file path, default
+    
+    # -u
+    for process in psutil.process_iter(["name"]):
+        try:
+            if (process.info["name"] or "").lower() not in ["dolphin.exe", "dolphin-emu"]:
+                continue
+
+            args = process.cmdline()
+
+            for i, arg in enumerate(args):
+                if arg.startswith("--user="):
+                    return Path(arg.split("=", 1)[1])                
+                elif arg in ("-u", "--user") and i + 1 < len(args):
+                    return Path(args[i + 1])
+        except:
+            continue
+
+    if sys.platform == "win32":
+        return config_windows(dolphin_path)
+    elif sys.platform.startswith("linux"):
+        return config_linux(dolphin_path)
+    else:
+        raise RuntimeError(f"Unsupported platform: {sys.platform}")    
+
+def config_windows(dolphin_path):
+    # Portable
+    exe_dir = dolphin_path.parent
+
+    if (exe_dir / "portable.txt").exists() or read_registry("LocalUserConfig") == 1:
+        return exe_dir / "User"
+
+    # Registry 
+    custom = read_registry("UserConfigPath")
+    if custom:
+        return Path(custom)
+
+    # Documents
+    buffer = ctypes.create_unicode_buffer(wintypes.MAX_PATH)    
+    ctypes.windll.shell32.SHGetFolderPathW(None, 5, None, 0, buffer)
+    documents = Path(buffer.value)
+
+    if (documents / "Dolphin Emulator").is_dir():
+        return documents / "Dolphin Emulator"
+
+    # Appdata / fallback
+    return Path(os.environ["APPDATA"]) / "Dolphin Emulator"
+
+def config_linux(dolphin_path):
+    FLATPAK = "org.DolphinEmu.dolphin-emu"
+
+    # Flatpak
+    if dolphin_path.name == FLATPAK:
+        return Path.home() / ".var/app" / FLATPAK / "data/dolphin-emu"
+
+    # Portable
+    if (dolphin_path.parent / "portable.txt").exists():
+        return dolphin_path.parent / "User"
+
+    # Environment variable
+    if custom := os.environ.get("DOLPHIN_EMU_USERPATH"):
+        return Path(custom)
+
+    # Legacy
+    legacy = Path.home() / ".dolphin-emu"
+    if legacy.is_dir():
+        return legacy
+
+    # Default / fallback
+    data = os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share"
+    return Path(data) / "dolphin-emu"
+
+def read_registry(subKey):
+    import winreg
+
+    try:
+        key = winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\Dolphin Emulator")
+    except FileNotFoundError:
+        return None
+
+    try:
+        value, _ = winreg.QueryValueEx(key, subKey)
+    except FileNotFoundError:
+        winreg.CloseKey(key)
+        return None
+
+    winreg.CloseKey(key)
+    return value
+
+def install_patch(dolphin_path):
+    config_path = get_config_path(dolphin_path)
+
     for game_id in game_ids:
         patch = []
 
@@ -184,7 +282,7 @@ def install_patch():
                 patch.extend(b_button(Region.KR))
                 patch.extend(grid_refresh(Region.KR))
 
-        config_file =  Path(os.environ["APPDATA"]) / "Dolphin Emulator" / "GameSettings" / f"{game_id}.ini"
+        config_file =  config_path / "GameSettings" / f"{game_id}.ini"
 
         config_file.parent.mkdir(parents=True, exist_ok=True)
 
